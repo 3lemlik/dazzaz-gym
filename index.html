@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="80">
+<meta name="dz-build" content="81">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -15,7 +15,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<style>html,body{margin:0;padding:0;background:#060609}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>html,body{margin:0;padding:0;background:#060609}img{max-width:100%}[hidden]{display:none!important}.wa-code{font-size:30px;font-weight:800;letter-spacing:5px;color:#1fa855;margin:10px 0;direction:ltr;text-align:center;padding:12px;border:1px dashed #1fa855;border-radius:12px}.wa-led{width:12px;height:12px;border-radius:50%;background:var(--bad,#f2596a);box-shadow:0 0 10px var(--bad,#f2596a)}
+</style>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));</script>
 </head>
 <body><title>الدزاز جم</title>
@@ -4731,6 +4732,14 @@ document.addEventListener('click',e=>{
     'del-adj':()=>confirmSheet('حذف تعديل الجرد','راح يرجع المخزون مثل ما كان قبل هذا التعديل.','احذف التعديل',()=>delDoc('adjustments',id)),
     'theme':()=>{TH.preset=id;const t=THEMES.find(x=>x.id===id);if(t)TH.cy=t.cy;saveTheme();applyTheme();render();toast('تغيّر لون الواجهة')},
     'mode':()=>{TH.mode=id;saveTheme();applyTheme();render()},
+    'wa-tog':async()=>{const m=waMeta();try{await setMeta('wa',{[id]:!(m[id]===true)})}catch(e){dbErr(e)}},
+    'wa-connect':async()=>{const ph=waNum(($('#waPh')||{}).value);if(!ph){toast('اكتب رقم عراقي صحيح 07xxxxxxxxx','bad');return}try{await setMeta('wagw_cmd',{op:'connect',phone:ph,t:Date.now()});toast('دا يجهّز الكود…')}catch(e){dbErr(e)}},
+    'wa-logout':()=>confirmSheet('فصل رقم الواتساب','الرسائل التلقائية راح توگف لحد ما تربط الرقم من جديد.','افصل',async()=>{try{await setMeta('wagw_cmd',{op:'logout',t:Date.now()})}catch(e){dbErr(e)}}),
+    'wa-tpl':()=>waTplSheet(),
+    'wa-tpl-save':async()=>{const o={};WA_LBL.forEach(([k])=>{o[k+'_t']=($('#wt_'+k)||{}).value||WA_TPL[k]});try{await setMeta('wa',o);closeSheet();toast('اتحفظت الرسائل')}catch(e){dbErr(e)}},
+    'wa-tpl-reset':()=>{WA_LBL.forEach(([k])=>{const t=$('#wt_'+k);if(t)t.value=WA_TPL[k]});toast('رجعت الأصلية، دوس حفظ')},
+    'wa-mgr':()=>waMgrSheet(),
+    'wa-mgr-save':async()=>{const L=String(($('#waMgrT')||{}).value||'').split(/[\n,،]+/).map(waNum).filter(Boolean);try{await setMeta('wa',{mgr:[...new Set(L)]});closeSheet();toast('اتحفظت الأرقام')}catch(e){dbErr(e)}},
     'toggle-anim':()=>{TH.anim=!TH.anim;saveTheme();applyTheme();render()},
     'reset-theme':()=>{Object.assign(TH,DEF_TH);saveTheme();applyTheme();render();toast('رجعت الألوان الافتراضية')},
     'clear-samples':()=>confirmSheet('حذف البيانات التجريبية','راح تنحذف كل المنتجات والعمليات المعلّمة "مثال" وتبقى بياناتك الحقيقية.','احذفها كلها',clearSamples)
@@ -8001,11 +8010,40 @@ function adjustSheet(pid){
 }
 
 /* ---------- theme / settings ---------- */
+
+/* ===== رسائل الواتساب التلقائية (سيرفر AM Gateway) ===== */
+const WA_TPL={cnew:"هلا {الاسم} 👋\nاتسجل طلبك رقم {رقم} بالدزاز جم ✅\n{المنتجات}\nالمجموع: {المجموع} د.ع\nراح نتواصل وياك قريب.",cprep:"هلا {الاسم} 👋\nطلبك رقم {رقم} دا يتجهز هسه 📦",cdone:"هلا {الاسم} 👋\nطلبك رقم {رقم} جاهز وطالع إلك 🚚\nشكراً لأنك اخترت الدزاز جم 💪",ccancel:"هلا {الاسم}\nنعتذر، طلبك رقم {رقم} اتلغى. إذا عندك أي سؤال راسلنا.",mnew:"🛒 طلب جديد رقم {رقم}\nالزبون: {الاسم}\nالرقم: {الهاتف}\n{المحافظة} - {العنوان}\n{المنتجات}\nالمجموع: {المجموع} د.ع{ملاحظة}"};
+const WA_LBL=[['cnew','للزبون: اتسجل طلبه'],['cprep','للزبون: طلبه دا يتجهز'],['cdone','للزبون: طلبه طلع للتوصيل'],['ccancel','للزبون: طلبه اتلغى'],['mnew','للمدير: وصل طلب جديد']];
+const waMeta=()=>S.meta.find(r=>r.id==='wa')||{};
+const waGw=()=>(S.meta.find(r=>r.id==='wagw')||{});
+const waNum=p=>{let n=String(p||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/\D/g,'');if(n.startsWith('964'))n='0'+n.slice(3);return /^07\d{9}$/.test(n)?n:''};
+function waPanel(){
+  if(!C())return '';
+  const m=waMeta(),g=waGw(),st=(g.st||{}),alive=Date.now()-(g.hb||0)<4*60e3,S_=st.state||'off';
+  let link='';
+  if(!alive)link=`<div class="setrow"><div><b>السيرفر مطفي</b><small>شغّل AM Gateway على الحاسوب حتى تشتغل الرسائل التلقائية</small></div><span class="wa-led"></span></div>`;
+  else if(S_==='open')link=`<div class="setrow"><div><b>واتساب متصل</b><small class="num">+${esc(st.phone||'')}</small></div><button class="btn sm ghost" data-act="wa-logout">فصل الرقم</button></div>`;
+  else if(S_==='code'&&st.code)link=`<div class="setrow" style="display:block"><b>اكتب هذا الكود بواتساب المحل</b><div class="wa-code num">${esc(String(st.code).replace(/(.{4})(?=.)/,'$1-'))}</div><small>واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← «الربط برقم الهاتف بدلاً من ذلك»</small></div>`;
+  else if(S_==='wait'||S_==='connecting')link=`<div class="setrow"><div><b>دا يجهّز الربط…</b><small>ثواني ويطلع الكود</small></div></div>`;
+  else link=`<div class="setrow" style="display:block">${st.err?`<p style="color:var(--bad);margin:0 0 8px">${esc(st.err)}</p>`:''}<div class="fld"><label for="waPh">رقم واتساب المحل</label><input id="waPh" type="tel" dir="ltr" placeholder="07xxxxxxxxx"></div><button class="btn primary" style="margin-top:10px" data-act="wa-connect">ربط بكود</button></div>`;
+  const tg=(k,l)=>`<div class="setrow"><div><b>${l}</b></div><button class="toggle" data-act="wa-tog" data-id="${k}" aria-pressed="${m[k]===true}" aria-label="${l}"></button></div>`;
+  return `<div class="panel"><h3>رسائل واتساب تلقائية <button class="btn sm ghost" data-act="wa-tpl">تعديل الرسائل</button></h3>
+   ${link}
+   ${tg('on','تشغيل الرسائل التلقائية')}
+   ${WA_LBL.map(([k,l])=>tg(k,l)).join('')}
+   <div class="setrow"><div><b>أرقام المدير</b><small class="num">${(m.mgr||[]).map(esc).join(' · ')||'ماكو رقم'}</small></div><button class="btn sm ghost" data-act="wa-mgr">تعديل</button></div>
+  </div>`}
+function waTplSheet(){const m=waMeta();openSheet(`<h3>نصوص الرسائل</h3><p class="sub">الكلمات بين القوسين تتبدل وحدها: {الاسم} {رقم} {الهاتف} {المحافظة} {العنوان} {المنتجات} {المجموع} {ملاحظة}</p>
+  ${WA_LBL.map(([k,l])=>`<div class="fld full"><label for="wt_${k}">${l}</label><textarea id="wt_${k}" style="min-height:96px">${esc(m[k+'_t']||WA_TPL[k])}</textarea></div>`).join('')}
+  <div class="sheet-actions"><button class="btn primary" type="button" data-act="wa-tpl-save">حفظ</button><button class="btn ghost" type="button" data-act="wa-tpl-reset">رجّع الأصلية</button></div>`)}
+function waMgrSheet(){const m=waMeta();openSheet(`<h3>أرقام المدير</h3><p class="sub">يوصلها إشعار بكل طلب جديد. كل رقم بسطر.</p><div class="fld full"><textarea id="waMgrT" dir="ltr" style="min-height:110px" placeholder="07xxxxxxxxx">${esc((m.mgr||[]).join('\n'))}</textarea></div>
+  <div class="sheet-actions"><button class="btn primary" type="button" data-act="wa-mgr-save">حفظ</button></div>`)}
 function viewSettings(){
   const has=COLLS.some(c=>S[c].some(r=>r.sample));
   return `${head('الإعدادات','حسابك، المستخدمين، ومظهر النظام.')}
   ${accountPanel()}
   ${usersPanel()}
+  ${waPanel()}
   <div class="panel"><h3>المظهر</h3>
     <div class="setrow"><div><b>وضع الشاشة</b><small>الداكن هو الأساسي لواجهة الخيال العلمي</small></div>
       <div class="chips" style="box-shadow:none">${[['light','فاتح'],['dark','داكن'],['auto','حسب الجهاز']].map(([k,l])=>`<button class="chip" data-act="mode" data-id="${k}" aria-pressed="${TH.mode===k}">${l}</button>`).join('')}</div></div>
