@@ -2523,7 +2523,9 @@ function dzBubble(b,o){let p=null,d=null,mv=0,bin=null;const K=o.key;try{p=JSON.
 
 /* ---------- دوزي: نفس عقل المتجر ونفس المحادثة، ينفتح من أي قسم ---------- */
 let DZ=null,dzWant=0,BB=null;
-window.dzClub={ready(a){DZ=a;if(dzWant)chatOpen()},closed(){chatEnd()},shop(){page='shop';draw()},unread(k){const c=$('#bn');if(c){c.hidden=!k;c.textContent=k>9?'9+':k}}};
+/* إذا صفحة المتجر انحملت من جديد والدردشة مفتوحة، دوزي ينفتح بيها مرة ثانية. وإذا ما رجع، نطلع من الدردشة وما تعلق الشاشة */
+let dzT=0;const inChat=()=>{const o=$('#shop');return !!o&&o.classList.contains('chat')};
+window.dzClub={ready(a){DZ=a;clearTimeout(dzT);if(dzWant)chatOpen();else if(inChat())try{a.open()}catch(e){DZ=null;chatEnd()}},lost(){DZ=null;clearTimeout(dzT);dzT=setTimeout(()=>{if(!DZ&&inChat()){chatEnd();toast('انقطع الاتصال، دوس على دوزي مرة ثانية')}},9000)},closed(){chatEnd()},shop(){page='shop';draw()},unread(k){const c=$('#bn');if(c){c.hidden=!k;c.textContent=k>9?'9+':k}}};
 function bubInit(){if($('#bub')||(!D.auth&&!D.guest))return;try{if(sessionStorage.getItem('dzc-gone')==='1')return}catch(e){}
   const b=document.createElement('button');b.id='bub';b.setAttribute('aria-label','دردش ويه كابتن دوزي');b.innerHTML=`<span class="bf">${FACE}</span><b class="bub-n" id="bn" hidden></b>`;document.body.appendChild(b);
   BB=dzBubble(b,{key:'dzc-bub',low:()=>96,tap:()=>chatAsk(),gone(){b.classList.add('out');setTimeout(()=>b.remove(),300);try{sessionStorage.setItem('dzc-gone','1')}catch(e){}toast('رجعه من الإعدادات وقت ما تريد')}})}

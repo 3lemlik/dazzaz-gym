@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="88">
+<meta name="dz-build" content="89">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3999,7 +3999,7 @@ function idleMini(){clearInterval(idleT);idleT=setInterval(()=>{const m=root&&ro
 function openPanel(after){mount();const go=()=>{open=true;miss(0);sfx('open');$('#dzbPanel').hidden=false;root.classList.add('open');if(!$('#dzbMsgs').children.length)say(HI());setTimeout(()=>{if(typeof after==='function')after();else if(window.matchMedia('(min-width:700px)').matches)$('#dzbQ').focus()},250)};try{sessionStorage.setItem('dzb-seen','1')}catch(e){}
   if(!$('#dzrStage').hidden)flyHome(go);else go()}
 function closePanel(){if(!root)return;if(open)sfx('close');open=false;try{rec&&rec.stop();speechSynthesis.cancel()}catch(e){}$('#dzbPanel').hidden=true;root.classList.remove('open');const A=appHost();if(A)A.closed()}
-function start(){const A=appHost();if(A){mount();root.classList.add('in-app');A.ready({open:()=>openPanel(),close:closePanel});return}const go=()=>{if(document.getElementById('intro')){setTimeout(go,400);return}setTimeout(greet,500)};go()}
+function start(){const A=appHost();if(A){mount();root.classList.add('in-app');A.ready({open:()=>openPanel(),close:closePanel});addEventListener('pagehide',()=>{const B=appHost();if(B&&B.lost)B.lost()});return}const go=()=>{if(document.getElementById('intro')){setTimeout(go,400);return}setTimeout(greet,500)};go()}
 return {start,sync,reply};
 })();
 
@@ -5288,7 +5288,7 @@ function showStore(){
     document.body.classList.add('store-on');
     if(!document.getElementById('dzLoad')){const l=document.createElement('div');l.id='dzLoad';l.innerHTML='<i></i><span>جاري تحميل المتجر…</span>';document.body.appendChild(l)}
     fbStoreStart();
-    const t0=Date.now();const wait=()=>{if(FBSTORE||fbEmpty||Date.now()-t0>6000){fbWaited=true;const l=document.getElementById('dzLoad');if(l)l.remove();if(document.body.classList.contains('store-on')&&!adminBooted)showStore()}else setTimeout(wait,150)};wait();return;
+    const t0=Date.now();const wait=()=>{if(FBSTORE||fbEmpty||Date.now()-t0>6000){fbWaited=true;const l=document.getElementById('dzLoad');if(l)l.remove();if(document.body.classList.contains('store-on')&&!adminBooted&&!document.getElementById('dzStore'))showStore()}else setTimeout(wait,150)};wait();return;
   }
   {const l=document.getElementById('dzLoad');if(l)l.remove()}
   let f=document.getElementById('dzStore');
