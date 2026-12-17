@@ -71,6 +71,7 @@ export class ShopDB extends DurableObject {
       if (q.headers.get('Upgrade') !== 'websocket') return J({ e: 'ws' }, 426);
       const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ subs: [], exp: 0 }); return new Response(null, { status: 101, webSocket: a });
     }
+    if (!op) { const m = JSON.parse(this.row('meta', 'moved') || 'null'); return J({ ok: true, name: 'dazzaz-db', ready: !!this.env.STAFF, moved: m && { at: m.at, n: m.n }, docs: this.sql.exec('SELECT COUNT(*) n FROM docs WHERE j IS NOT NULL').one().n }); }
     if (op !== 'd' && op !== 'q' || !NAME.test(c || '')) return J({ e: 'not-found' }, 404);
     const me = await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, ''));
     const no = () => J({ e: 'permission-denied' }, 403);
@@ -116,7 +117,6 @@ export default {
     const o = q.headers.get('origin') || '', ok = String(env.ORIGINS).split(',').includes(o);
     const cors = r => { if (r.status === 101) return r; const x = new Response(r.body, r); if (ok) { x.headers.set('access-control-allow-origin', o); x.headers.set('vary', 'origin') } x.headers.set('cache-control', 'no-store'); return x; };
     if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'origin' } : {} });
-    if (new URL(q.url).pathname === '/') return cors(J({ ok: true, name: 'dazzaz-db', ready: !!env.STAFF }));
     if (o && !ok) return J({ e: 'origin' }, 403);
     return cors(await env.DB.get(env.DB.idFromName('main')).fetch(q));
   }
