@@ -1,6 +1,7 @@
 // Dazzaz Gym database: one SQLite store holding the same documents the site kept in Firestore.
 // Staff are recognised by the Firebase sign-in they already use; visitors get only what rules() allows.
 import { DurableObject } from 'cloudflare:workers';
+import { Season } from './season.js';
 
 const enc = new TextEncoder();
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -23,7 +24,7 @@ const rules = {
 
 export class ShopDB extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.keys = null; this.keysAt = 0;
+    super(ctx, env); this.sql = ctx.storage.sql; this.keys = null; this.keysAt = 0; this.season = new Season(this);
     this.sql.exec('CREATE TABLE IF NOT EXISTS docs(c TEXT NOT NULL,id TEXT NOT NULL,j TEXT,seq INTEGER NOT NULL,PRIMARY KEY(c,id)) WITHOUT ROWID');
     this.sql.exec('CREATE INDEX IF NOT EXISTS bySeq ON docs(c,seq)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS n(k TEXT PRIMARY KEY,v INTEGER)');
@@ -72,6 +73,11 @@ export class ShopDB extends DurableObject {
       const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ subs: [], exp: 0 }); return new Response(null, { status: 101, webSocket: a });
     }
     if (!op) { const m = JSON.parse(this.row('meta', 'moved') || 'null'); return J({ ok: true, name: 'dazzaz-db', ready: !!this.env.STAFF, moved: m && { at: m.at, n: m.n }, docs: this.sql.exec('SELECT COUNT(*) n FROM docs WHERE j IS NOT NULL').one().n }); }
+    if (op === 's') {
+      if (M !== 'POST') return J({ e: 'method' }, 405); const t = await q.text(); if (t.length > 60000) return J({ e: 'too-big' }, 413);
+      let b; try { b = JSON.parse(t) } catch (e) {} if (!isObj(b)) return J({ e: 'bad-data' }, 400);
+      const me = c === 'adm' && await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, '')), [s, d] = this.season.run(c, b, !!me); return J(d, s);
+    }
     if (op !== 'd' && op !== 'q' || !NAME.test(c || '')) return J({ e: 'not-found' }, 404);
     const me = await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, ''));
     const no = () => J({ e: 'permission-denied' }, 403);
@@ -99,6 +105,7 @@ export class ShopDB extends DurableObject {
       d = n;
     }
     if (!me && !rules.set(c, id, d, old, (a, b) => this.row(a, b) != null)) return no();
+    if (['season', 'splay', 'swins', 'sxp'].includes(c)) return no();
     const j = JSON.stringify(d); return J({ s: j === oj ? this.seq : this.put(c, id, j) });
   }
   async webSocketMessage(w, m) {
@@ -116,7 +123,7 @@ export default {
   async fetch(q, env) {
     const o = q.headers.get('origin') || '', ok = String(env.ORIGINS).split(',').includes(o);
     const cors = r => { if (r.status === 101) return r; const x = new Response(r.body, r); if (ok) { x.headers.set('access-control-allow-origin', o); x.headers.set('vary', 'origin') } x.headers.set('cache-control', 'no-store'); return x; };
-    if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'origin' } : {} });
+    if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'origin' } : {} });
     if (o && !ok) return J({ e: 'origin' }, 403);
     return cors(await env.DB.get(env.DB.idFromName('main')).fetch(q));
   }
