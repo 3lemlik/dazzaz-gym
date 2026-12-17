@@ -2357,5 +2357,5 @@ function login(m){if($('.lg'))return;const d=document.createElement('form');d.cl
 const wide=()=>{const e=document.documentElement;try{e.requestFullscreen&&!document.fullscreenElement&&e.requestFullscreen().catch(()=>{})}catch(x){}};document.addEventListener('click',()=>{if(V)wide()});
 let wl=null;const awake=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();pull()}});awake();
 setInterval(()=>{const d=new Date();$('#c').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},1000);
-if(K){try{localStorage.setItem('dz-tv',K)}catch(e){}pull()}else login();setInterval(()=>{if(K)pull()},20000);setTimeout(()=>location.reload(),6*36e5);
+if(K){try{localStorage.setItem('dz-tv',K)}catch(e){}pull()}else login();setInterval(()=>{if(K&&!document.hidden)pull()},30000);setTimeout(()=>location.reload(),6*36e5);
 </script></body></html>

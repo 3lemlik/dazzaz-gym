@@ -2465,7 +2465,7 @@ const KEY='dzc1';let D={hist:[],food:{},water:{},snd:1,upd:0};
 try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 let syncT=0;
 function save(noSync){D.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('ذاكرة الموبايل مليانة، ما انحفظ')}
-  if(!noSync&&D.auth){clearTimeout(syncT);syncT=setTimeout(push,2500)}}
+  if(!noSync&&D.auth){clearTimeout(syncT);syncT=setTimeout(push,A()?2500:9000)}}
 let FS=null;const loadJS=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.appendChild(s)});
 async function fire(){if(FS)return FS;if(FBC.cloud&&FBC.on)return FS=dzCloud(FBC.cloud);const V='10.12.2';for(const b of [`https://www.gstatic.com/firebasejs/${V}/`,`https://cdn.jsdelivr.net/npm/firebase@${V}/`]){try{if(!window.firebase)await loadJS(b+'firebase-app-compat.js');if(!window.firebase.firestore)await loadJS(b+'firebase-firestore-compat.js');break}catch(e){}}
   if(!window.firebase||!window.firebase.firestore)throw {code:'net'};firebase.initializeApp(FBC);FS=firebase.firestore();return FS}
@@ -2476,13 +2476,14 @@ async function getDoc(c,id){const s=await within((await fire()).collection(c).do
 async function login(ph,code){const p=phone(ph);code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!p)throw {msg:'رقم الموبايل ناقص، تأكد منه'};if(code.length!==6)throw {msg:'الرمز 6 أحرف وأرقام، تلكاه عند الكابتن'};
   const k=await mkey(p,code),m=await getDoc('members',k);if(!m)throw {msg:'الرقم أو الرمز مو صحيح. اسأل الكابتن عن رمزك'};
   if(D.guest||(D.auth&&D.auth.p!==p))D={hist:[],food:{},water:{},snd:D.snd,upd:0};
-  D.auth={p,code,k};D.m=m;delete D.guest;try{merge(await getDoc('mlog',k))}catch(e){}save()}
+  D.auth={p,code,k};D.m=m;delete D.guest;try{merge(await getDoc('mlog',k));mgK=k;mgAt=Date.now()}catch(e){}save()}
 function merge(r){if(!r||!r.d)return;let x;try{x=JSON.parse(r.d)}catch(e){return}const ids=new Set(D.hist.map(h=>h.id));(x.hist||[]).forEach(h=>{if(!ids.has(h.id))D.hist.push(h)});D.hist.sort((a,b)=>a.at-b.at);
   for(const k of ['food','water'])D[k]=Object.assign({},x[k]||{},D[k]);if(!D.info&&x.info)D.info=x.info;if(!D.own&&x.own)D.own=x.own;if(!(D.goals||[]).length&&x.goals)D.goals=x.goals;D.my=Object.assign({},x.my||{},D.my||{});if(!D.tpl&&x.tpl)D.tpl=x.tpl}
-async function push(){if(!D.auth)return;try{await pushS()}catch(e){console.warn('sync',e)}}
-async function pushS(){if(!D.auth)return;const k0=D.auth.k,r0=await getDoc('mlog',k0);if(!D.auth||D.auth.k!==k0)return;merge(r0);try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}{const cut=dk(Date.now()-30*DAY),tr=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k>=cut));
+let mgK='',mgAt=0;async function push(){if(!D.auth)return;try{await pushS()}catch(e){console.warn('sync',e)}}
+async function pushS(){if(!D.auth)return;const k0=D.auth.k;if(mgK!==k0||Date.now()-mgAt>6e5){const r0=await getDoc('mlog',k0);if(!D.auth||D.auth.k!==k0)return;merge(r0);mgK=k0;mgAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}{const cut=dk(Date.now()-30*DAY),tr=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k>=cut));
   const d=JSON.stringify({hist:D.hist.slice(-400),food:tr(D.food),water:tr(D.water),info:D.info,tpl:D.tpl,own:D.own,my:D.my,goals:D.goals});let s=null;try{s=sumry()}catch(e){console.warn(e)}await (await fire()).collection('mlog').doc(D.auth.k).set({d,s,at:Date.now()})}}
-async function refresh(){if(!D.auth)return;gymGet();szGet();try{const k0=D.auth.k,m=await getDoc('members',k0);if(!D.auth||D.auth.k!==k0)return;if(m){D.m=m;save(1);if(!A()&&!$('.sh')&&!$('.ov'))draw()}else if(m===null){D.m=Object.assign({},D.m,{gone:1});save(1);if(!A()&&!$('.sh')&&!$('.ov'))draw()}}catch(e){}}
+/* طلب واحد يجيب كلشي: الاشتراك والكورس وموقع القاعة والسيزن. وما نعيده إذا توه انجاب */
+async function refresh(){if(!D.auth||Date.now()-szAt<45000)return;const r=await szGet();if(r===1)return;if(!D.auth)return;gymGet();try{const k0=D.auth.k,m=await getDoc('members',k0);if(!D.auth||D.auth.k!==k0)return;if(m){D.m=m;save(1);if(!A()&&!$('.sh')&&!$('.ov'))draw()}else if(m===null){D.m=Object.assign({},D.m,{gone:1});save(1);if(!A()&&!$('.sh')&&!$('.ov'))draw()}}catch(e){}}
 
 /* ---------- البرنامج ---------- */
 const prog=()=>{const c=D.m&&D.m.cur;if(c&&c.p&&c.p.kind!=='f'&&c.p.w&&(c.p.w.days||[]).some(d=>(d.ex||[]).length))return {t:c.p.title,days:c.p.w.days.filter(d=>(d.ex||[]).length),coach:c.p.coachName};
@@ -2515,13 +2516,13 @@ const inA=()=>!!D.auth&&!(D.m&&D.m.gone);
 function draw(){if(gate()){const b=$('#bub');if(b)b.remove();return gateV()}const a=$('#app');shopV(page==='shop'&&!!(inA()||D.guest));if(!inA()&&!D.guest){a.innerHTML=loginH();a._h='';bubSync();return}
   const h=(page==='shop'?'':({home:homeH,body:bodyH,food:foodH}[page]||homeH)())+navH();if(a._h!==h||!a.firstChild||!a.querySelector('.nav')){a.innerHTML=h;a._h=h}bubSync()}
 /* اللاعب يسجل، والطلب يوصل للإدارة. من يتفعل ينفتح التطبيق وحده */
-let lgM='new',jT=0;
+let lgM='new',jT=0,jN=0;
 async function jPost(b){const r=await within(fetch(FBC.cloud+'/s/join',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(b)}),12000),j=await r.json();if(!r.ok)throw {code:j.e,msg:j.e==='too-many'?'وصلت طلبات هواي. راجع الكابتن':j.e==='bad-data'?'تأكد من اسمك الثلاثي ورقمك':''};return j}
 async function joinNew(nm,ph){nm=String(nm||'').replace(/\s+/g,' ').trim();const p=phone(ph);if(nm.split(' ').length<2||nm.length<5)throw {msg:'اكتب اسمك الثلاثي، مثل ما مسجل بالقاعة'};if(!/^7\d{9}$/.test(p))throw {msg:'الرقم لازم يبدي بـ 07 ويكون 11 رقم'};
   const o=D.join,A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c=o&&o.p===p?o.c:[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%A.length]).join('');
   const r=await jPost({n:nm,p,c});D.join={n:nm,p,c,k:r.k,st:'new'};save(1);if(r.st==='ok')await joinIn()}
 async function joinIn(){const j=D.join;await login(j.p,j.c);delete D.join;save(1);draw();scrollTo(0,0);refresh();toast('تفعل اشتراكك، حياك');try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}}
-async function joinAsk(hand){clearTimeout(jT);const j=D.join;if(!j||inA()||gate())return;if(document.hidden&&!hand)return;try{const r=await jPost({k:j.k});if(D.join!==j||inA())return;if(r.st==='ok')return await joinIn();const st=r.st==='none'?'gone':r.st;if(st!==j.st||(r.why||'')!==(j.why||'')){j.st=st;j.why=r.why||'';save(1);if(j.st!=='new')lgM='new';draw()}else if(hand)toast('بعده ما تفعل')}catch(e){if(hand)toast('ماكو إنترنت، جرب مرة ثانية')}if(D.join===j&&j.st==='new')jT=setTimeout(joinAsk,8000)}
+async function joinAsk(hand){clearTimeout(jT);const j=D.join;if(!j||inA()||gate())return;if(document.hidden&&!hand)return;try{const r=await jPost({k:j.k});if(D.join!==j||inA())return;if(r.st==='ok')return await joinIn();const st=r.st==='none'?'gone':r.st;if(st!==j.st||(r.why||'')!==(j.why||'')){j.st=st;j.why=r.why||'';save(1);if(j.st!=='new')lgM='new';draw()}else if(hand)toast('بعده ما تفعل')}catch(e){if(hand)toast('ماكو إنترنت، جرب مرة ثانية')}if(hand)jN=0;if(D.join===j&&j.st==='new')jT=setTimeout(joinAsk,++jN<12?1e4:jN<30?3e4:12e4)}/* أول دقيقتين كل 10 ثواني، وبعدها أبطأ */
 const lgFoot='<p class="m" style="text-align:center;font-size:12.5px;margin-top:18px"><span dir="ltr">D-D by <b>Ali Malik</b></span></p></div>',lgLink=(a,k,t)=>`<button type="button" class="m" data-a="${a}" data-k="${k}" style="display:block;width:100%;padding:14px 0;font-size:13px;text-decoration:underline;text-underline-offset:4px">${t}</button>`;
 function loginH(){const off=D.auth&&!D.join,j=off?{n:name(),p:D.auth.p,st:'off'}:D.join,T=(h,x)=>`<div class="lg"><div class="lgi">${img('login')}</div><div style="flex:1;min-height:min(74vw,320px)"></div><h1 style="font-size:29px;line-height:1.2">${h}</h1>${x}${lgFoot}`;
   if(j&&j.st==='new'&&lgM==='new'){clearTimeout(jT);jT=setTimeout(joinAsk,2500);return T('طلبك وصل',`<p style="margin-top:8px;line-height:1.8">الكابتن يتأكد من اشتراكك ويفعلك. من يفعلك التطبيق ينفتح وحده.</p><div class="jn"><div><span class="m">الاسم</span><b>${esc(j.n)}</b></div><div><span class="m">الموبايل</span><b dir="ltr">0${esc(j.p)}</b></div></div><button class="btn" data-a="jask">تأكد هسه</button>${lgLink('jedit','','عدل الاسم لو الرقم')}`)}
@@ -2885,7 +2886,8 @@ function gLogSh(){const g=D.goals[gI];sheet(`<h2>شكد وزنك اليوم؟</h
 
 /* ---------- قفل القاعة: التمرين ما يبدي إلا وإنت داخلها ---------- */
 const GYM='gym-loc',dist=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2),y=Math.sin((d-b)*r/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a*r)*Math.cos(c*r)*y*y))};
-async function gymGet(){try{const g=await getDoc('members',GYM);D.gym=g&&g.on&&N(g.lat)&&N(g.lng)?{lat:+g.lat,lng:+g.lng,r:N(g.r)||150}:0;save(1)}catch(e){}return D.gym}
+const gymSet=g=>{D.gym=g&&g.on&&N(g.lat)&&N(g.lng)?{lat:+g.lat,lng:+g.lng,r:N(g.r)||150}:0};
+async function gymGet(){try{gymSet(await getDoc('members',GYM));save(1)}catch(e){}return D.gym}
 let gWt=0,gBz=0;const gStop=()=>{if(gWt){try{navigator.geolocation.clearWatch(gWt)}catch(e){}gWt=0}gBz=0};
 function gymV(st,t,s){let o=$('#gy');if(!o){o=document.createElement('div');o.id='gy';o.className='ov';document.body.appendChild(o);document.body.style.overflow='hidden'}const p=prog(),d=p&&p.days[curDay()];
   o.innerHTML=`<div class="in gy ${st}"><div class="row bt"><div><div class="m" style="font-size:12.5px">تمرينك اليوم</div><h1>${d?esc(dayT(d)):''}</h1></div><button class="ib" data-a="gyx" aria-label="سد">${ic('x',26)}</button></div>
@@ -2926,7 +2928,7 @@ ACT.perf=perfSh;
 const SZN=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'],szT=s=>s.name||('السيزن '+(SZN[s.no]||s.no));
 async function sPost(op,b,tries=2){if(!D.auth||!FBC.cloud)throw {code:'off'};for(let i=0;;i++){try{const r=await within(fetch(FBC.cloud+'/s/'+op,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(Object.assign({k:D.auth.k},b))}),12000);const j=await r.json();if(!r.ok)throw {code:j.e,stop:1};return j}catch(e){if(e.stop||i>=tries-1)throw e;await new Promise(r=>setTimeout(r,900))}}}
 const szSet=v=>{if(!v||!v.st)return;if('mb' in v)D.mb=v.mb;D.sz=v.st==='off'?null:v;if(v.me&&v.me.xp!=null)D.sx=v.me.xp;save(1)};
-async function szGet(){if(!D.auth)return;try{if(D.sq)await szSend();else szSet(await sPost('me',{}));if(!A()&&!$('.sh')&&!$('.ov'))draw();else if($('#sz')&&!$('#bx')&&!$('.sh'))seasonV()}catch(e){}}
+let szAt=0;async function szGet(){if(!D.auth)return;try{if(D.sq)await szSend();else{const r=await sPost('me',{all:1});szAt=Date.now();if(r.doc){D.m=r.doc;gymSet(r.gym);save(1)}szSet(r)}if(!A()&&!$('.sh')&&!$('.ov'))draw();else if($('#sz')&&!$('#bx')&&!$('.sh'))seasonV();return 1}catch(e){return e&&e.code}}
 const szOn=()=>D.sz&&D.sz.st==='on';
 /* نقطة البداية: ينختم وقتها بساعة السيرفر. إذا النت ضعيف نعيدها ويه كل جولة */
 async function szStart(){const a=A();if(!a||a.ss||!D.auth||!(D.sz||D.mb)||a.sb)return;a.sb=1;try{const r=await sPost('start',Object.assign({w:a.st.toString(36)},a.loc||{}),1);if(A()===a){if(r.ok)a.ss=1;else a.ss=2;save(1)}}catch(e){}finally{a.sb=0}}
@@ -3021,7 +3023,7 @@ document.addEventListener('submit',async e=>{if(e.target.id==='jf'){e.preventDef
  if(e.target.id==='inf'){e.preventDefault();const f=e.target,v={weight:N(f.weight.value),height:N(f.height.value),age:N(f.age.value)};f.querySelectorAll('[data-g]').forEach(g=>v[g.dataset.g]=(g.querySelector('.a')||{dataset:{}}).dataset.v);if(!(v.weight>=30&&v.weight<=250&&v.height>=120&&v.height<=230&&v.age>=10&&v.age<=90)){f.querySelector('.er').textContent='تأكد من الوزن والطول والعمر';return}D.info=v;save();closeSh();draw();scrollTo(0,0)}});
 document.addEventListener('change',async e=>{if(e.target.id!=='pf'||!e.target.files[0])return;const u=URL.createObjectURL(e.target.files[0]),i=new Image();i.onload=()=>{photo=i;sty='photo';paint(curH())};i.onerror=()=>toast('ما انفتحت الصورة، جرب غيرها');i.src=u;e.target.value=''});
 if(window.visualViewport){const vv=()=>{const o=$('#shop');if(!o)return;const k=inChat()&&innerHeight-visualViewport.height>120&&visualViewport.scale<1.05;o.style.height=k?visualViewport.height+'px':'';o.style.top=k?visualViewport.offsetTop+'px':'';o.style.bottom=k?'auto':'';o.classList.toggle('kb',k)};visualViewport.addEventListener('resize',vv);visualViewport.addEventListener('scroll',vv)}
-document.addEventListener('visibilitychange',()=>{if(VER||gate())return;if(document.visibilityState==='visible'){if($('#wk'))wake();refresh();if(D.join&&D.join.st==='new'&&!inA())joinAsk();if(!$('.ov')&&!$('.sh')&&(D.auth||D.guest))draw()}else if(D.auth&&syncT){clearTimeout(syncT);syncT=0;push()}});
+document.addEventListener('visibilitychange',()=>{if(VER||gate())return;if(document.visibilityState==='visible'){if($('#wk'))wake();refresh();if(D.join&&D.join.st==='new'&&!inA()){jN=0;joinAsk()}if(!$('.ov')&&!$('.sh')&&(D.auth||D.guest))draw()}else if(D.auth&&syncT){clearTimeout(syncT);syncT=0;push()}});
 
 /* صفحة التحقق الي تطلع من الاستعلامات يمسحون رمز البطاقة */
 let VER=0;async function verify(id){VER=1;const a=$('#app');a.innerHTML='<div class="lg"><h2 style="margin:auto">لحظة…</h2></div>';try{const m=await getDoc('members',id);if(!m||!m.card)throw {msg:'هاي البطاقة مو موجودة'};D.m=m;const l=left();D.m=null;const ok=l==null||l>=0;
@@ -3029,6 +3031,6 @@ let VER=0;async function verify(id){VER=1;const a=$('#app');a.innerHTML='<div cl
 (async()=>{const v=(location.hash.match(/^#v=([\w-]{8,})/)||[])[1];if(v)return verify(v);
   const k=location.hash.match(/^#k=(\d+)\.(\w{6})/);if(k&&(!D.auth||D.auth.code!==k[2])){try{await login(k[1],k[2])}catch(e){draw();toast(e.msg||'ما كدرت أدخلك، اكتب رمزك');return}}
   draw();if(A()&&A().rest&&A().rest.end<Date.now())delete D.act.rest;if(gate()){if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});return}if(A())work();refresh();
-  if(D.auth&&D.upd&&!k)setTimeout(async()=>{try{merge(await getDoc('mlog',D.auth.k));save(1)}catch(e){}},1500);
+  if(D.auth&&D.upd&&!k)setTimeout(async()=>{try{const k1=D.auth.k;merge(await getDoc('mlog',k1));mgK=k1;mgAt=Date.now();save(1)}catch(e){}},1500);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>

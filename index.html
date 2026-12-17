@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="98">
+<meta name="dz-build" content="99">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7694,7 +7694,8 @@ function joinNo(id){const j=(S.joins||[]).find(x=>x.id===id);if(!j)return;const 
   openSheet(`<h3>رفض طلب ${esc(j.name)}</h3><p class="sub">السبب يطلع للاعب بالتطبيق.</p><div class="fld"><label for="jnY">السبب</label><select id="jnY">${W.map(w=>`<option>${w}</option>`).join('')}</select></div><div class="sheet-actions"><button class="btn danger" id="jnR">ارفض الطلب</button><button class="btn ghost" id="jnQ">إلغاء</button></div>`,q=>{q.querySelector('#jnQ').onclick=closeSheet;q.querySelector('#jnR').onclick=async()=>{const n=Object.assign({},j,{st:'no',why:q.querySelector('#jnY').value});delete n.id;try{await coWrite('joins',id,n);closeSheet();render();toast('انرفض الطلب')}catch(e){dbErr(e)}}})}
 /* --- اللاعبين: كل من عنده التطبيق، اشتراكه ونقاطه، وتمديد أو توقيف من نفس المكان --- */
 const yLeft=c=>c.endDate?Math.round((Date.parse(c.endDate+'T12:00')-Date.parse(todayStr()+'T12:00'))/864e5):null,yDays=l=>l==null?'بدون تاريخ':l<0?'خلص اشتراكه':l===0?'اليوم آخر يوم':'باقي '+szCnt(l,'يوم واحد','يومين','أيام','يوم');
-function playersView(){const A=S.clients||[],on=A.filter(c=>c.mc),one=ui.yc&&coClient(ui.yc);if(one)return playerView(one);ui.yc='';
+function playersView(){return playersList()+(isAdmin()&&!ui.yc?useView():'')}
+function playersList(){const A=S.clients||[],on=A.filter(c=>c.mc),one=ui.yc&&coClient(ui.yc);if(one)return playerView(one);ui.yc='';
   const F={all:['الكل',on],near:['يخلص هالأسبوع',on.filter(c=>{const l=yLeft(c);return l!=null&&l>=0&&l<=7})],end:['خلص اشتراكهم',on.filter(c=>{const l=yLeft(c);return l!=null&&l<0})],no:['بدون تطبيق',A.filter(c=>!c.mc)]},f=F[ui.yf]?ui.yf:'all',q=jnNm(ui.yq),d=q.replace(/\D/g,'').replace(/^0+/,'');
   const P=Object.fromEntries(((SZ.d&&SZ.d.P)||[]).map(p=>[p.mno,p])),L=F[f][1].filter(c=>!q||jnNm(c.name).includes(q)||(d&&(coPhone(c.phone).includes(d)||N(c.mno)===N(d)))).sort((a,b)=>f==='all'||f==='no'?String(a.name).localeCompare(String(b.name),'ar'):yLeft(a)-yLeft(b)),lim=ui.yn||60;
   return `<div class="panel"><h3>اللاعبين</h3><div class="bar"><div class="search">${I.search}<input id="yQ" type="search" placeholder="دور بالاسم أو الرقم" value="${esc(ui.yq||'')}" autocomplete="off"></div></div>
@@ -7731,6 +7732,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mm]');if(!
    no(){openSheet(`<h3>رفض خصم ${esc(a.nm)}</h3><p class="sub">السبب يطلع للاعب. ويكدر يستحقه مرة ثانية بعد شهر.</p><div class="fld"><label for="mmY">السبب</label><input id="mmY" maxlength="120" placeholder="مثلا: راجع الإدارة"></div><div class="sheet-actions"><button class="btn danger" id="mmR">ارفض</button><button class="btn ghost" id="mmQ">إلغاء</button></div>`,q=>{q.querySelector('#mmQ').onclick=closeSheet;q.querySelector('#mmR').onclick=()=>{const w=q.querySelector('#mmY').value.trim();closeSheet();aw('no','انرفض',w)}})}}[k]||(()=>{}))()});
 /* مدة الاستمرار تبقى من أول اشتراك، وتبدي من جديد بس إذا تأخر بالتجديد أكثر من المسموح */
 const subGap=()=>SZ.d&&SZ.d.mem?N(SZ.d.mem.gap):5,subSince=(c,end)=>{const s=(c&&(c.since||c.startDate))||todayStr();if(!c||!c.endDate||!end||end<=c.endDate)return s;return (Date.parse(todayStr())-Date.parse(c.endDate))/864e5>subGap()?todayStr():s};
+/* --- استهلاك قاعدة البيانات اليوم من الحد المجاني، يتصفر 3 الفجر --- */
+const USE={t:0,d:null};function useLoad(){if(Date.now()-USE.t<12e4||!onCloud()||mode!=='db')return;USE.t=Date.now();szCall({a:'use'}).then(d=>{if(d&&d.day){USE.d=d;render()}}).catch(()=>{})}
+function useView(){useLoad();const u=USE.d;if(!u)return '';const L=[['q','الطلبات',1e5],['r','القراءة',5e6],['w','الكتابة',1e5]],g=(d,k)=>N((u.days[d]||{})[k])+(d===u.day?N(u.now[k]):0),pc=x=>x>0&&x<1?'أقل من 1%':Math.round(x)+'%',pk=Math.max(0,...Object.keys(u.days).filter(d=>+d!==u.day).map(d=>Math.max(...L.map(([k,,m])=>g(+d,k)/m*100))));
+  return `<div class="panel" style="margin-top:14px"><h3>استهلاك قاعدة البيانات اليوم</h3>${L.map(([k,l,m])=>{const v=g(u.day,k),p=v/m*100;return `<div style="padding:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><b style="font-weight:600">${l}</b><span><span dir="ltr">${v.toLocaleString('en-US')}</span> من <span dir="ltr">${m.toLocaleString('en-US')}</span>، ${pc(p)}</span></div><div style="height:8px;margin-top:8px;background:var(--line-2)"><i style="display:block;height:100%;width:${Math.min(100,p)}%;background:${p>=80?'#f2596a':p>=50?'#f2b03d':'var(--cy)'}"></i></div></div>`}).join('')}<p class="sub" style="margin:8px 0 0">تقريبي، ويتصفر كل يوم الساعة 3 الفجر.${pk?` أعلى يوم بآخر شهر وصل ${pc(pk)}.`:''}${L.some(([k,,m])=>g(u.day,k)/m>=.5)?' إذا ظل يعبر النص، انقله للباقة المدفوعة حتى ما يوكف.':''}</p></div>`}
 function viewApp(){if(!can('app'))return head('تطبيق اللاعبين','')+joinsView();szLoad();const aq=((SZ.d&&SZ.d.aw)||[]).filter(a=>a.st==='wait').length;const jq=jnNew().length;if(!ui.ap)ui.ap=jq?'r':'s';const T=ui.ap,c=SZ.c,d=SZ.d,tabs=[['r','طلبات التسجيل'],['y','اللاعبين'],['d','العضويات'],['s','السيزن'],['m','المهام'],['p','الجوائز والصناديق'],['t','الترتيب'],['g','التسليم'],['v','شاشة القاعة'],['l','موقع القاعة']],wait=d?d.wins.filter(w=>w.st==='wait').length:0;
   const fi=(p,l,v,t)=>`<div class="fld"><label for="sz-${p}">${l}</label><input id="sz-${p}" data-sf="${p}" value="${esc(v==null?'':v)}" ${t==='n'?'inputmode="numeric"':t==='d'?'type="date"':''}></div>`;
   const sv=`<div class="sheet-actions" style="margin-top:16px"><button type="button" class="btn primary" data-sz="save" ${SZ.dirty?'':'disabled'}>${SZ.dirty?'حفظ التغييرات':'محفوظ'}</button></div>`;
