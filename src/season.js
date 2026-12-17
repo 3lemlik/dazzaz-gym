@@ -122,7 +122,7 @@ export class Season {
       wins: this.rows('swins', '').map(x => x[1]).filter(w => w.no === c.no && w.src === 'box').sort((x, y) => y.at - x.at).slice(0, 6).map(w => { const p = this.get('splay', c.no + '_' + w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
   }
   admin(c, b, now) {
-    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = [...A, 'ev'].filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
+    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'shop', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = [...A, 'ev'].filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
     if (b.a === 'save') { const o = this.get('season', 'cfg'), n = tidy(b.cfg); if (o && n.no < N(o.no)) return [400, { e: 'old-season' }]; this.set('season', 'cfg', n); this.b = null; c = n; }
     if (!c) return [200, { cfg: null }];
     this.settle(c, now); const P = b.mno && this.get('splay', c.no + '_' + b.mno);
