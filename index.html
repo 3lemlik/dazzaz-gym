@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="85">
+<meta name="dz-build" content="86">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4155,7 +4155,7 @@ const pills=arr=>arr.map(([t,c])=>`<span class="pill ${c}">${esc(t)}</span>`).jo
 function setSync(){
   const el=$('#sync');if(!el)return;
   el.className='sync '+(mode==='db'?'ok':mode==='local'?'local':'');
-  el.querySelector('span').textContent=mode==='db'?(BACKEND==='firebase'?'متصل أونلاين • Firebase':'متصل ومحفوظ أونلاين'):mode==='local'?'محفوظ على هذا الجهاز':mode==='fbauth'?'الجهاز غير مربوط':mode==='fberr'?'ما متصل':'جاري الاتصال';
+  el.querySelector('span').textContent=mode==='db'?(BACKEND==='firebase'?(onCloud()?'متصل أونلاين • Cloudflare':'متصل أونلاين • Firebase'):'متصل ومحفوظ أونلاين'):mode==='local'?'محفوظ على هذا الجهاز':mode==='fbauth'?'الجهاز غير مربوط':mode==='fberr'?'ما متصل':'جاري الاتصال';
 }
 function saveLocal(){try{localStorage.setItem('dz-data',JSON.stringify(S))}catch(e){}}
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem('dz-data')||'null');if(d)COLLS.forEach(c=>S[c]=Array.isArray(d[c])?d[c]:[])}catch(e){}}
@@ -4668,6 +4668,7 @@ document.addEventListener('click',e=>{
     'ad-new':()=>{if(isAdmin())adSheet()},
     'tx-edit':()=>{if(isAdmin())txSheet()},
     'st-theme':()=>setStoreTheme(id),
+    'cm-go':()=>{if(isAdmin())cmMove()},
     'bk-save':()=>{if(isAdmin())bkDownload()},
     'fb-setup':()=>{if(isAdmin())fbSetupSheet()},
     'fb-guide':()=>openSheet(`<h3>دليل ربط Firebase</h3><p class="sub">خطوات مرة وحدة حتى تصير بياناتك أونلاين على أي استضافة.</p>${fbGuideHTML()}`),
@@ -5628,21 +5629,66 @@ function parseFbConfig(t){
   return o.apiKey&&o.projectId&&o.appId?o:null;
 }
 function loadJS(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.async=true;s.onload=res;s.onerror=()=>{s.remove();rej(new Error('load'))};document.head.appendChild(s)})}
-async function fbSDK(){
-  if(window.firebase&&window.firebase.firestore&&window.firebase.auth)return true;
+async function fbSDK(full){const FSN=full||!onCloud();
+  if(window.firebase&&(!FSN||window.firebase.firestore)&&window.firebase.auth)return true;
   for(const base of [`https://www.gstatic.com/firebasejs/${FBV}/`,`https://cdn.jsdelivr.net/npm/firebase@${FBV}/`]){
     try{if(!window.firebase||!window.firebase.initializeApp)await loadJS(base+'firebase-app-compat.js');
-      if(!window.firebase.firestore)await loadJS(base+'firebase-firestore-compat.js');
+      if(FSN&&!window.firebase.firestore)await loadJS(base+'firebase-firestore-compat.js');
       if(!window.firebase.auth)await loadJS(base+'firebase-auth-compat.js');
       return true}catch(e){}
   }
   return false;
 }
+/* ---- قاعدة البيانات على Cloudflare: نفس أوامر Firestore الي يستعملها الموقع، بس توصل لخدمتنا ---- */
+function dzCloud(base,token){
+  const live={},W={ws:null,n:0,t:0,up:0};let tok=()=>token?token():Promise.resolve('');
+  const fail=(c,m)=>Object.assign(new Error(m||c),{code:c}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const go=async(m,p,b)=>{let last;for(let i=0;i<4;i++){if(i)await wait(400*2**i);let r;
+      try{const k=await tok(i===1&&last===403),h={};if(k)h.authorization='Bearer '+k;if(b!==undefined)h['content-type']='text/plain';
+        const A=new AbortController(),T=setTimeout(()=>A.abort(),30000);try{r=await fetch(base+p,{method:m,headers:h,body:b,signal:A.signal});if(r.ok)return await r.json()}finally{clearTimeout(T)}}
+      catch(e){last=0;continue}
+      last=r.status;if(r.status===403&&i===0&&token)continue;if(r.status<500&&r.status!==429)break}
+    throw fail(last===403?'permission-denied':last===404?'not-found':last===413?'resource-exhausted':last>=400&&last<500&&last!==429?'invalid-argument':'unavailable')};
+  const doc=(id,d)=>({id,exists:d!=null,data:()=>d==null?undefined:JSON.parse(JSON.stringify(d))});
+  const P=(c,id)=>'/d/'+c+'/'+encodeURIComponent(id),id20=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';return [...crypto.getRandomValues(new Uint8Array(20))].map(x=>a[x%62]).join('')};
+  /* listeners: one copy of each collection, refreshed by what changed since the last number we saw */
+  const fire=(L,ch)=>{const all=[...L.m].map(([id,x])=>doc(id,x.d));L.fs.forEach(f=>{const ok=d=>!f.k||(d&&d[f.k]===f.v);const ds=all.filter(x=>ok(x.data()));const cs=f.first?ds.map(x=>({type:'added',doc:x})):ch.filter(x=>ok(x.doc.data()));if(!f.first&&!cs.length)return;f.first=0;try{f.cb({docs:ds,empty:!ds.length,size:ds.length,docChanges:()=>cs})}catch(e){console.error(e)}})};
+  const put=(L,id,s,d,ch)=>{const o=L.m.get(id);if((L.del[id]||0)>=s||o&&o.s>=s)return;if(d==null){L.del[id]=s;if(o){L.m.delete(id);ch.push({type:'removed',doc:doc(id,o.d)})}}else{L.m.set(id,{s,d});ch.push({type:o?'modified':'added',doc:doc(id,d)})}};
+  const pull=async L=>{if(L.busy){L.again=1;return}L.busy=1;try{do{L.again=0;const k=L.fs.length&&L.fs.every(f=>f.k==='k'&&f.v===L.fs[0].v)?L.fs[0].v:'';const r=await go('GET','/q/'+L.c+'?since='+L.s+(k?'&k='+encodeURIComponent(k):'')),ch=[];r.docs.forEach(([id,s,d])=>put(L,id,s,d,ch));L.s=Math.max(L.s,r.s);L.ok=1;if(ch.length||L.fs.some(f=>f.first))fire(L,ch)}while(L.again)}
+    catch(e){if(e.code==='permission-denied')L.fs.forEach(f=>{try{f.err&&f.err(e)}catch(x){}});else{clearTimeout(L.t);L.t=setTimeout(()=>pull(L),6000)}}finally{L.busy=0}};
+  const say=o=>{if(W.ws&&W.ws.readyState===1)W.ws.send(JSON.stringify(o))};
+  const auth=async f=>{const k=await tok(f).catch(()=>'');say({t:'auth',k})};
+  const open=()=>{if(W.ws||!Object.keys(live).length)return;clearTimeout(W.t);let w;try{w=W.ws=new WebSocket(base.replace(/^http/,'ws')+'/live')}catch(e){return}
+    w.onopen=async()=>{W.n=0;W.up=Date.now();if(token)await auth();else Object.keys(live).forEach(c=>say({t:'sub',c}))};
+    w.onmessage=e=>{W.up=Date.now();if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(q){return}const L=live[x.c];
+      if(x.t==='ok'&&x.staff)W.no=0;if(x.t==='ok')Object.keys(live).forEach(c=>say({t:'sub',c}));else if(x.t==='auth')auth(true);else if(x.t==='no'){if(token&&(W.no=(W.no||0)+1)<6)setTimeout(()=>auth(W.no>1),700*W.no)}
+      else if(x.t==='sub'&&L)pull(L);else if(x.t==='big'&&L)pull(L);
+      else if(x.t==='chg'&&L){if(!L.ok)return pull(L);const ch=[];put(L,x.id,x.s,x.d,ch);if(ch.length)fire(L,ch)}};
+    w.onclose=w.onerror=()=>{if(W.ws!==w)return;W.ws=null;clearTimeout(W.t);W.t=setTimeout(open,Math.min(60000,1000*2**W.n++)*(.7+Math.random()*.6))}};
+  setInterval(()=>{if(!W.ws||W.ws.readyState!==1)return;if(Date.now()-W.up>75000){try{W.ws.close()}catch(e){}const c=W.ws.onclose;c&&c();return}if(!document.hidden)W.ws.send('ping')},30000);
+  const wake=()=>{if(document.hidden)return;W.n=0;if(!W.ws){clearTimeout(W.t);open()}else if(Date.now()-W.up>40000)Object.values(live).forEach(L=>L.ok&&pull(L))};
+  document.addEventListener('visibilitychange',wake);addEventListener('online',wake);
+  const mine=(c,id,s,d)=>{const L=live[c];if(!L||!L.ok)return;const ch=[];put(L,id,s,d,ch);if(ch.length)fire(L,ch)};
+  const col=(c,f)=>({
+    doc(id){id=id||id20();return {id,
+      get:async()=>doc(id,(await go('GET',P(c,id))).d),
+      set:async d=>{const b=JSON.stringify(d),r=await go('PUT',P(c,id),b);mine(c,id,r.s,JSON.parse(b))},
+      update:async d=>{const r=await go('PATCH',P(c,id),JSON.stringify(d));const L=live[c];if(L&&L.ok)await pull(L);return r&&undefined},
+      delete:async()=>{const r=await go('DELETE',P(c,id));mine(c,id,r.s,null)}}},
+    where:(k,o,v)=>col(c,{k,v}),limit:()=>col(c,f),
+    get:async()=>{const r=await go('GET','/q/'+c+(f&&f.k==='k'?'?k='+encodeURIComponent(f.v):'')),ds=r.docs.filter(x=>!f||x[2]&&x[2][f.k]===f.v).map(x=>doc(x[0],x[2]));return {docs:ds,empty:!ds.length,size:ds.length}},
+    onSnapshot(cb,err){const L=live[c]=live[c]||{c,m:new Map(),del:{},s:0,fs:[]},x={cb,err,first:1,k:f&&f.k,v:f&&f.v};L.fs.push(x);if(L.ok)fire(L,[]);else pull(L);if(W.ws&&W.ws.readyState===1)say({t:'sub',c});else open();return()=>{L.fs=L.fs.filter(y=>y!==x);if(!L.fs.length)delete live[c]}}
+  });
+  return {collection:c=>col(c),cloud:base};
+}
+/* cfg.cloud = عنوان خدمتنا. بلا cfg.on يبقى الشغل على Firestore، والإدارة تكدر تنقل البيانات قبل التشغيل */
+const onCloud=()=>{const c=fbCfg();return !!(c&&c.cloud&&c.on)};
+const fbTok=async f=>{const u=window.firebase.auth(window.firebase.app()).currentUser;return u?u.getIdToken(!!f):''};
 async function fbStart(cfg){
   if(FB)return FB;
   if(!(await fbSDK()))throw {code:'sdk'};
   const app=window.firebase.apps&&window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp(cfg);
-  const fs=window.firebase.firestore(app);try{fs.settings({ignoreUndefinedProperties:true})}catch(e){}
+  let fs;if(cfg.cloud&&cfg.on)fs=dzCloud(cfg.cloud,fbTok);else{fs=window.firebase.firestore(app);try{fs.settings({ignoreUndefinedProperties:true})}catch(e){}}
   FB={app,fs,auth:window.firebase.auth(app),cfg};
   return FB;
 }
@@ -5809,7 +5855,7 @@ const storeOrders=()=>(S.orders||[]).filter(o=>o.src==='store').sort((a,b)=>N(b.
 function updateBell(){const show=!!CUR&&can('orders');const un=show?storeOrders().filter(o=>N(o.placedAt)>nSeen()).length:0;
   document.querySelectorAll('.bell').forEach(b=>{b.hidden=!show;const s=b.querySelector('.nbadge');if(s){s.hidden=!un;s.textContent=un>99?'99+':un}})}
 let BELL_FIRST=true;
-function bellOnLoad(){if(!BELL_FIRST||!CUR)return;BELL_FIRST=false;const un=storeOrders().filter(o=>N(o.placedAt)>nSeen()).length;if(un){setTimeout(()=>{toast(`🔔 عندك ${un} طلب جديد من المتجر`);document.querySelectorAll('.bell').forEach(b=>{b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring')})},900)}}
+function bellOnLoad(){if(!BELL_FIRST||!CUR)return;BELL_FIRST=false;setTimeout(cmLate,4000);const un=storeOrders().filter(o=>N(o.placedAt)>nSeen()).length;if(un){setTimeout(()=>{toast(`🔔 عندك ${un} طلب جديد من المتجر`);document.querySelectorAll('.bell').forEach(b=>{b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring')})},900)}}
 function openNotif(){const L=storeOrders().slice(0,30),seen=nSeen();
   const st={new:'جديد',prep:'قيد التجهيز',done:'تم التسليم',cancel:'مرفوض'};
   openSheet(`<h3>🔔 الإشعارات</h3><p class="sub">الطلبات اللي توصل من المتجر تنزل هنا وبقسم الطلبات تلقائياً.</p>
@@ -5822,8 +5868,8 @@ async function notifTest(){const box=$('#nDiag');const say=t=>{if(box)box.innerH
   if(!CAN_FB||!fbCfg()||BACKEND!=='firebase')return say('⚠️ الفحص يشتغل بس بالموقع المنشور ويه Firebase.');
   say('⏳ جاري الفحص… نسوي طلب تجريبي كأنه زبون');
   const no='DZ-TEST'+Math.random().toString(36).slice(2,6).toUpperCase();
-  try{const app2=(window.firebase.apps||[]).find(a=>a.name==='dz-anon')||window.firebase.initializeApp(fbCfg(),'dz-anon');
-    await window.firebase.firestore(app2).collection('orders').doc(no).set({no,customer:'تجربة',phone:'',prov:'',addr:'',note:'طلب تجريبي من فحص الإشعارات',delivery:0,placedAt:Date.now(),status:'new',src:'store',createdAt:Date.now(),items:[{productId:'test',qty:1,price:0,name:'منتج تجريبي'}]});
+  try{const an=onCloud()?dzCloud(fbCfg().cloud):window.firebase.firestore((window.firebase.apps||[]).find(a=>a.name==='dz-anon')||window.firebase.initializeApp(fbCfg(),'dz-anon'));
+    await an.collection('orders').doc(no).set({no,customer:'تجربة',phone:'',prov:'',addr:'',note:'طلب تجريبي من فحص الإشعارات',delivery:0,placedAt:Date.now(),status:'new',src:'store',createdAt:Date.now(),items:[{productId:'test',qty:1,price:0,name:'منتج تجريبي'}]});
     say('✅ <b>الاستلام شغّال!</b> القواعد صحيحة والطلبات تكدر توصل للنظام. راح نمسح الطلب التجريبي.');
     setTimeout(async()=>{try{await db.collection('orders').doc(no).delete()}catch(e){}},4000);
   }catch(e){const c=String(e&&(e.code||e.message)||e);
@@ -6007,6 +6053,33 @@ async function fbUpload(p,prog){
   for(let i=0;i<ops.length;i++){const [c,id,x]=ops[i];await FB.fs.collection(c).doc(id).set(x);if(i%5===0)show(`نرفع البيانات… ${i+1} من ${ops.length}`,(i+1)/ops.length)}
   show('تم ✓',1);
 }
+/* نقل البيانات من Firestore لقاعدة Cloudflare: ننسخ كلشي، بعدها نقرأ النسختين ونطابقهم وثيقة وثيقة. القديمة ما ينمسح منها شي */
+let CM=null;
+function cmPanel(){const g=fbCfg();if(!g||!g.cloud||g.on)return '';
+  return `<div class="bk-hero warn" style="margin-top:10px"><div><b>نقل البيانات إلى Cloudflare</b><small id="cmMsg">${esc(CM&&CM.t||'ننسخ كل البيانات ونطابقها. المتجر يبقى شغال على القاعدة الحالية لحد ما نشغل الجديدة، وما ينمسح شي.')}</small></div><div class="bk-btns"><button class="btn primary" data-act="cm-go" ${CM&&CM.busy?'disabled':''}>${CM&&CM.ok?'إعادة النقل والمطابقة':'نقل البيانات'}</button></div></div>`}
+const cmSame=x=>{const s=v=>Array.isArray(v)?v.map(s):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,s(v[k])])):v;return JSON.stringify(s(x))};
+async function cmMove(){
+  if(CM&&CM.busy)return;CM={busy:1};const say=t=>{CM.t=t;const m=$('#cmMsg');if(m)m.textContent=t};
+  const A=FB.fs,B=dzCloud(fbCfg().cloud,fbTok),CC=[...COLLS.filter(c=>c!=='storefront'),'storefront','members','mlog'];
+  const read=async(db,c)=>new Map((await db.collection(c).get()).docs.map(d=>[d.id,d.data()]));
+  try{
+    let n=0,sent=0;
+    for(const c of CC){say('نقرأ '+c+'…');const a=await read(A,c),b=await read(B,c),J=[];
+      a.forEach((d,id)=>{n++;if(!b.has(id)||cmSame(b.get(id))!==cmSame(d))J.push(()=>B.collection(c).doc(id).set(d))});
+      b.forEach((d,id)=>{if(!a.has(id))J.push(()=>B.collection(c).doc(id).delete())});
+      let i=0,k=0;await Promise.all(Array.from({length:6},async()=>{while(i<J.length){await J[i++]();k++;sent++;if(k%10===0)say(`ننقل ${c}: ${k} من ${J.length}`)}}))}
+    const bad=[];for(const c of CC){say('نطابق '+c+'…');const a=await read(A,c),b=await read(B,c);if(a.size!==b.size)bad.push(c+' ('+a.size+' مقابل '+b.size+')');else for(const [id,d] of a)if(!b.has(id)||cmSame(b.get(id))!==cmSame(d)){bad.push(c+' / '+id);break}}
+    CM.busy=0;if(bad.length){say('ما تطابقت: '+bad.join('، ')+'. دوس النقل مرة ثانية.');toast('النقل ناقص، عيده','bad')}
+    else{CM.ok=1;await B.collection('meta').doc('moved').set({at:Date.now(),n,by:CUR?CUR.name:''});say(`تم. ${n} وثيقة انتقلت وتطابقت كلها.`);toast('تم النقل والمطابقة')}
+  }catch(e){console.warn('move',e);CM.busy=0;say('وكف النقل: '+(e.code==='permission-denied'?'القاعدة الجديدة ما تعرف حساب المحل هذا.':fbMsg(e))+' عيد المحاولة، الي انتقل باقي.');toast('وكف النقل','bad')}
+  render();
+}
+/* طلب انكتب بالقاعدة القديمة بلحظة التحويل (صفحة زبون مفتوحة من قبل): ينسحب للجديدة أول ما تفتح الإدارة */
+async function cmLate(){const g=fbCfg();if(!onCloud()||!CUR||cmLate.d)return;cmLate.d=1;
+  try{const mv=(await FB.fs.collection('meta').doc('moved').get()).data();if(!mv||Date.now()-mv.at>10*864e5||!(await fbSDK(true)))return;
+    const A=window.firebase.firestore(FB.app);let n=0;
+    for(const [c,t] of [['orders','createdAt'],['creminders','at']]){const s=await A.collection(c).where(t,'>',mv.at-6e4).get();for(const d of s.docs){const r=FB.fs.collection(c).doc(d.id);if(!(await r.get()).exists&&!(S.audit||[]).some(a=>a.docId===d.id)){await r.set(d.data());n++}}}
+    if(n)toast(`وصل ${n} من القاعدة القديمة`)}catch(e){console.warn('late',e)}}
 async function fbDownloadSite(cfg){
   let src=null;try{const r=await fetch(location.href.split('#')[0].split('?')[0],{cache:'no-store'});if(r.ok)src=await r.text()}catch(e){}
   if(!src||!/<script id="dz-fb" type="application\/json">/.test(src)){openSheet(`<h3>تنزيل الملف</h3><p class="sub">ما كدرنا نجهز الملف من هنا. افتح ملف index.html بأي محرر نصوص، دوّر على السطر:</p><textarea readonly dir="ltr" class="fb-code">&lt;script id="dz-fb" type="application/json"&gt;{}&lt;/script&gt;</textarea><p class="sub">وبدّل <b>{}</b> بهذا:</p><textarea readonly dir="ltr" class="fb-code">${esc(JSON.stringify(cfg))}</textarea>`);return}
@@ -6017,8 +6090,8 @@ function onlinePanel(){
   if(!isAdmin())return '';
   if(BACKEND==='claude')return `<div class="panel"><h3>قاعدة البيانات</h3><p class="note" style="margin:0">بياناتك محفوظة أونلاين داخل Claude وتتشارك بين كل الأجهزة. إذا تريد تنقل النظام لاستضافة ثانية (مثل GitHub)، نزّل نسخة احتياطية من هنا، وارفع الملف هناك، واربط قاعدة بيانات Firebase، واسترد النسخة.</p></div>`;
   if(BACKEND==='firebase')return `<div class="panel"><h3>قاعدة البيانات الأونلاين</h3>
-   <div class="bk-hero ok"><div><b>متصل بـ Firebase • <span dir="ltr">${esc(FB&&FB.cfg.projectId||'')}</span></b><small>الجهاز مربوط بحساب <span dir="ltr">${esc(FB&&FB.auth.currentUser&&FB.auth.currentUser.email||'')}</span>. كل الأجهزة المربوطة تشوف نفس البيانات مباشرة.</small></div>
-    <div class="bk-btns">${fbEmbedded()?'':'<button class="btn primary" data-act="fb-dl">تنزيل index.html الجاهز</button>'}<button class="btn" data-act="fb-guide">دليل الربط</button><button class="btn ghost" data-act="fb-unlink">فصل هذا الجهاز</button></div></div>
+   <div class="bk-hero ok"><div><b>متصل بـ ${onCloud()?'Cloudflare':'Firebase'} • <span dir="ltr">${esc(FB&&FB.cfg.projectId||'')}</span></b><small>الجهاز مربوط بحساب <span dir="ltr">${esc(FB&&FB.auth.currentUser&&FB.auth.currentUser.email||'')}</span>. كل الأجهزة المربوطة تشوف نفس البيانات مباشرة.</small></div>
+    <div class="bk-btns">${fbEmbedded()?'':'<button class="btn primary" data-act="fb-dl">تنزيل index.html الجاهز</button>'}<button class="btn" data-act="fb-guide">دليل الربط</button><button class="btn ghost" data-act="fb-unlink">فصل هذا الجهاز</button></div></div>${cmPanel()}
    ${fbEmbedded()?'':'<p class="note">الملف المرفوع بعده بدون إعدادات الربط، فالزبائن ما يشوفون المتجر الأونلاين. نزّل الملف الجاهز وارفعه مكان القديم.</p>'}</div>`;
   return `<div class="panel"><h3>قاعدة البيانات الأونلاين</h3>
    <div class="bk-hero warn"><div><b>البيانات محفوظة على هذا الجهاز بس</b><small>اربط قاعدة بيانات Firebase (مجانية) حتى تصير البيانات أونلاين وتتشارك بين كل الأجهزة، والمتجر يتحدث للزبائن وحده.</small></div>
