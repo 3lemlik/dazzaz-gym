@@ -38,15 +38,22 @@ export class Season {
   get(c, id) { const r = this.db.row(c, id); return r == null ? null : JSON.parse(r); }
   set(c, id, d) { this.db.put(c, id, JSON.stringify(d)); }
   cfg() { const x = this.get('season', 'cfg'); return x ? tidy(x) : null; }
-  rows(c, pre) { const o = []; for (const r of this.db.sql.exec('SELECT id,j FROM docs WHERE c=? AND id>=? AND id<? AND j IS NOT NULL', c, pre, pre + '\uffff')) o.push([r.id, JSON.parse(r.j)]); return o; }
-  /* the standings stay in memory between requests */
+  rows(c, pre) { return this.db.span(c, pre).map(r => [r.id, JSON.parse(r.j)]); }
+  /* the standings live in one record, so a request reads one row instead of every player */
   board(c) {
     const key = JSON.stringify([c.no, c.st, c.days, c.cap, c.day, c.full, c.skip]);
-    if (!this.b || this.b.key !== key) { this.b = { key, m: new Map() }; for (const [, p] of this.rows('splay', c.no + '_')) this.mark(c, p); }
+    if (!this.b || this.b.key !== key) {
+      const s = this.get('season', 'bd_' + c.no); this.b = { key, m: new Map() };
+      if (s && s.key === key) for (const x of s.m) this.b.m.set(x.mno, x); else { for (const [, p] of this.rows('splay', c.no + '_')) this.mark(c, p); this.save(c); }
+    }
     return [...this.b.m.values()].filter(x => !x.ban && x.sp > 0).sort((a, b) => b.sp - a.sp || a.sk - b.sk || a.t - b.t);
   }
-  mark(c, p) { const L = counted(c, p); this.b.m.set(p.mno, { mno: p.mno, nm: p.nm, hid: p.hid, ban: p.ban, sp: points(c, p), sk: (p.W || []).reduce((a, w) => a + (w.v ? 0 : w.sk), 0), t: L.length ? L.at(-1).w.f : 0, n: L.length }); }
-  keep(c, p) { p.upd = Date.now(); this.set('splay', c.no + '_' + p.mno, p); this.board(c); this.mark(c, p); }
+  save(c) { this.set('season', 'bd_' + c.no, { key: this.b.key, m: [...this.b.m.values()] }); }
+  mark(c, p) {
+    const L = counted(c, p), q = (p.W || []).filter(w => w.q && !w.v), z = q.length ? dayOf(q.at(-1).s) : 0;
+    this.b.m.set(p.mno, { o: p.op ? p.op.s : 0, z, W: q.filter(w => dayOf(w.s) === z).map(w => [w.w, w.f, w.r, w.sk]), mno: p.mno, nm: p.nm, hid: p.hid, ban: p.ban, sp: points(c, p), sk: (p.W || []).reduce((a, w) => a + (w.v ? 0 : w.sk), 0), t: L.length ? L.at(-1).w.f : 0, n: L.length });
+  }
+  keep(c, p) { p.upd = Date.now(); this.set('splay', c.no + '_' + p.mno, p); this.board(c); this.mark(c, p); this.save(c); }
   state(c, now) { const d = dayOf(now) - S0(c); return !c.on ? 'off' : d < 0 ? 'soon' : d >= c.days ? 'end' : 'on'; }
   player(c, m) {
     const p = this.get('splay', c.no + '_' + m.no) || { mno: m.no, W: [], got: {}, box: 0, opened: 0, hid: m.cur && m.cur.c && m.cur.c.gender === 'أنثى' ? 1 : 0 };
@@ -74,12 +81,13 @@ export class Season {
       mis: c.mis.filter(x => x.on).map(x => ({ id: x.id, sc: x.sc, k: x.k, n: x.n, m: x.m, pt: x.pt, box: x.box, v: t < 0 ? 0 : Math.min(x.n, progress(c, x, L, t)), ok: p.got && p.got[per(x, t)] ? 1 : 0 })),
       me: { sp, lv: 1 + Math.floor(sp / c.lvl), in: sp % c.lvl, r: i < 0 ? 0 : i + 1, box: p.box, hid: p.hid ? 1 : 0, ban: p.ban ? 1 : 0, d: L.map(x => x.d), xp: this.xp(m.no) },
       top: B.slice(0, 50).map((x, q) => ({ r: q + 1, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl), me: x.mno === m.no ? 1 : 0 })), all: B.length,
-      wins: this.rows('swins', '').map(x => x[1]).filter(x => x.mno === m.no).sort((a, b) => b.at - a.at).slice(0, 20).map(x => ({ what: x.what, code: x.code, st: x.st, src: x.src, r: x.r, at: x.at })), end: e ? e.top.map(x => ({ r: x.r, nm: nm(x), sp: x.sp })) : null };
+      wins: this.db.mine('swins', m.no, 20).map(x => JSON.parse(x)).map(x => ({ what: x.what, code: x.code, st: x.st, src: x.src, r: x.r, at: x.at })), end: e ? e.top.map(x => ({ r: x.r, nm: nm(x), sp: x.sp })) : null };
   }
   run(op, b, staff) {
     const now = Date.now(), r = this.play(op, b, staff, now); if (r[0] !== 200 || op === 'tv') return r;
     if (op === 'adm') { if (b.a !== 'tv') Object.assign(r[1], this.mem.admin(b, now)); return r; }
-    const m = this.get('members', b.k); (r[1].v || r[1]).mb = this.mem.view(m, b.k, now); return r;
+    const m = this.get('members', b.k); (r[1].v || r[1]).mb = this.mem.view(m, b.k, now);
+    if (op === 'me' && b.all) { r[1].doc = m; r[1].gym = this.get('members', 'gym-loc'); } return r;   // one request instead of three
   }
   /* why a finished workout does not count; '' = it does */
   judge(c, o, b, now) { const sets = range(b.sets, 1, 300, 1), done = range(b.done, 0, sets, 0), el = Math.min(now - o.s, Math.max(0, N(b.dur)) || 0); return now - o.s > 6 * 36e5 ? 'late' : el < c.minMin * 6e4 ? 'short' : done < c.minSets ? 'few' : el / done < 4e4 || N(b.fast) > .4 ? 'fast' : this.at(b); }
@@ -130,13 +138,13 @@ export class Season {
   tv(c, b, now) {
     const t = this.get('season', 'tv'); if (!t || String(b.s || '').toUpperCase() !== t.code) return [403, { e: 'permission-denied' }];
     const o = { msg: t.msg || '', hid: t.hid || [], at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
-    this.settle(c, now); const B = this.board(c), d = dayOf(now) - S0(c), st = this.state(c, now), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = this.rows('splay', c.no + '_').map(x => x[1]).filter(p => !p.ban);
-    const here = P.filter(p => p.op && now - p.op.s < 3 * 36e5), did = P.filter(p => (p.W || []).some(w => w.q && !w.v && dayOf(w.s) === today));
+    this.settle(c, now); const B = this.board(c), d = dayOf(now) - S0(c), st = this.state(c, now), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = [...this.b.m.values()].filter(p => !p.ban);
+    const here = P.filter(p => p.o && now - p.o < 3 * 36e5), did = P.filter(p => p.z === today && p.W.length);
     return [200, { ...o, st, name: c.name, no: c.no, from: c.st, days: c.days, day: d, prizes: c.prizes, top: B.slice(0, 10).map((x, i) => ({ r: i + 1, id: x.mno, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl) })), all: B.length,
-      now: here.sort((x, y) => y.op.s - x.op.s).slice(0, 12).map(p => ({ id: p.mno, nm: nm(p), m: Math.floor((now - p.op.s) / 6e4) })), here: here.length, today: new Set([...here, ...did].map(p => p.mno)).size,
-      last: did.flatMap(p => p.W.filter(w => w.q && !w.v && dayOf(w.s) === today).map(w => ({ k: p.mno + '_' + w.w, nm: nm(p), at: w.f, r: w.r, sk: w.sk }))).sort((x, y) => y.at - x.at).slice(0, 8),
+      now: here.sort((x, y) => y.o - x.o).slice(0, 12).map(p => ({ id: p.mno, nm: nm(p), m: Math.floor((now - p.o) / 6e4) })), here: here.length, today: new Set([...here, ...did].map(p => p.mno)).size,
+      last: did.flatMap(p => p.W.map(([w, f, r, sk]) => ({ k: p.mno + '_' + w, nm: nm(p), at: f, r, sk }))).sort((x, y) => y.at - x.at).slice(0, 8),
       mis: c.mis.filter(m => m.on && m.sc !== 'd').slice(0, 6).map(m => ({ sc: m.sc, k: m.k, n: m.n, m: m.m, pt: m.pt, box: m.box })),
-      wins: this.rows('swins', '').map(x => x[1]).filter(w => w.no === c.no && w.src === 'box').sort((x, y) => y.at - x.at).slice(0, 6).map(w => { const p = this.get('splay', c.no + '_' + w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
+      wins: this.db.late('swins', 25).map(x => JSON.parse(x)).filter(w => w.no === c.no && w.src === 'box').slice(0, 6).map(w => { const p = this.b.m.get(w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
   }
   admin(c, b, now) {
     if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'shop', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = [...A, 'ev'].filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
@@ -149,6 +157,6 @@ export class Season {
     if (b.a === 'give') { const w = this.get('swins', String(b.code)); if (w) { w.st = b.on ? 'given' : 'wait'; w.gat = b.on ? now : 0; this.set('swins', w.code, w); } }
     const B = this.board(c), R = new Map(B.map((x, i) => [x.mno, i + 1]));
     return [200, { cfg: c, st: this.state(c, now), day: dayOf(now) - S0(c), left: this.left(c), end: this.get('season', 'end_' + c.no), past: this.rows('season', 'end_').map(x => ({ no: +x[0].slice(4), ...x[1] })).filter(x => x.no !== c.no),
-      P: this.rows('splay', c.no + '_').map(([, p]) => ({ mno: p.mno, nm: p.nm, ban: p.ban ? 1 : 0, hid: p.hid ? 1 : 0, box: p.box, opened: N(p.opened), sp: points(c, p), r: R.get(p.mno) || 0, n: counted(c, p).length, W: p.W.slice(-30).reverse() })).sort((x, y) => (x.r || 1e9) - (y.r || 1e9)), wins: this.rows('swins', '').map(x => x[1]).sort((x, y) => y.at - x.at).slice(0, 300) }];
+      P: this.rows('splay', c.no + '_').map(([, p]) => ({ mno: p.mno, nm: p.nm, ban: p.ban ? 1 : 0, hid: p.hid ? 1 : 0, box: p.box, opened: N(p.opened), sp: points(c, p), r: R.get(p.mno) || 0, n: counted(c, p).length, W: p.W.slice(-30).reverse() })).sort((x, y) => (x.r || 1e9) - (y.r || 1e9)), wins: this.db.late('swins', 300).map(x => JSON.parse(x)) }];
   }
 }

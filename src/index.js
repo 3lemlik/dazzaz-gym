@@ -29,15 +29,33 @@ export class ShopDB extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS docs(c TEXT NOT NULL,id TEXT NOT NULL,j TEXT,seq INTEGER NOT NULL,PRIMARY KEY(c,id)) WITHOUT ROWID');
     this.sql.exec('CREATE INDEX IF NOT EXISTS bySeq ON docs(c,seq)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS n(k TEXT PRIMARY KEY,v INTEGER)');
+    // prizes and discounts are looked up by player and by date, never by reading the whole list
+    for (const x of ['swins', 'sdisc']) {
+      this.sql.exec(`CREATE INDEX IF NOT EXISTS ${x}Mno ON docs(json_extract(j,'$.mno'),json_extract(j,'$.at')) WHERE c='${x}'`);
+      this.sql.exec(`CREATE INDEX IF NOT EXISTS ${x}At ON docs(json_extract(j,'$.at')) WHERE c='${x}'`);
+    }
+    this.use = { r: 0, w: 0, q: 0 };
     this.seq = (this.sql.exec("SELECT v FROM n WHERE k='seq'").toArray()[0] || { v: 0 }).v;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
-  row(c, id) { const r = this.sql.exec('SELECT j FROM docs WHERE c=? AND id=?', c, id).toArray()[0]; return r && r.j != null ? r.j : null; }
+  all(q, ...a) { const x = this.sql.exec(q, ...a), o = x.toArray(); this.use.r += x.rowsRead || 0; this.use.w += x.rowsWritten || 0; return o; }
+  row(c, id) { const r = this.all('SELECT j FROM docs WHERE c=? AND id=?', c, id)[0]; return r && r.j != null ? r.j : null; }
+  span(c, pre) { return this.all('SELECT id,j FROM docs WHERE c=? AND id>=? AND id<? AND j IS NOT NULL', c, pre, pre + '\uffff'); }
+  mine(c, mno, n) { return this.all(`SELECT j FROM docs WHERE c='${c === 'swins' ? 'swins' : 'sdisc'}' AND json_extract(j,'$.mno')=? ORDER BY json_extract(j,'$.at') DESC LIMIT ?`, mno, n).map(r => r.j); }
+  late(c, n) { return this.all(`SELECT j FROM docs WHERE c='${c === 'swins' ? 'swins' : 'sdisc'}' AND json_extract(j,'$.at')>0 ORDER BY json_extract(j,'$.at') DESC LIMIT ?`, n).map(r => r.j); }
+  lvl(k) { const r = this.all("SELECT json_extract(j,'$.s.lv') v FROM docs WHERE c='mlog' AND id=?", k)[0]; return r ? +r.v || 0 : 0; }
+  /* today's use against the free plan, kept roughly (written once every 25 requests) */
+  meter() {
+    if (++this.use.q < 25) return; const d = Math.floor(Date.now() / 864e5), u = this.use; this.use = { r: 0, w: 0, q: 0 };
+    for (const k of ['q', 'r', 'w']) this.all('INSERT INTO n(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=v+excluded.v', `u${d}${k}`, u[k]);
+    if (this.useDay !== d) { this.useDay = d; this.all("DELETE FROM n WHERE k GLOB 'u[0-9]*' AND k<?", `u${d - 30}`); }
+  }
+  used() { const d = Math.floor(Date.now() / 864e5), o = {}; for (const r of this.all("SELECT k,v FROM n WHERE k GLOB 'u[0-9]*'")) { const x = +r.k.slice(1, -1); (o[x] = o[x] || {})[r.k.slice(-1)] = r.v; } return { day: d, days: o, now: this.use, size: this.ctx.storage.sql.databaseSize }; }
   put(c, id, j) {
     const s = ++this.seq;
     this.ctx.storage.transactionSync(() => {
-      this.sql.exec("INSERT INTO n(k,v) VALUES('seq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", s);
-      this.sql.exec('INSERT INTO docs(c,id,j,seq) VALUES(?,?,?,?) ON CONFLICT(c,id) DO UPDATE SET j=excluded.j,seq=excluded.seq', c, id, j, s);
+      this.all("INSERT INTO n(k,v) VALUES('seq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", s);
+      this.all('INSERT INTO docs(c,id,j,seq) VALUES(?,?,?,?) ON CONFLICT(c,id) DO UPDATE SET j=excluded.j,seq=excluded.seq', c, id, j, s);
     });
     this.tell(c, id, j, s); return s;
   }
@@ -69,16 +87,17 @@ export class ShopDB extends DurableObject {
   }
   async fetch(q) {
     const u = new URL(q.url), [, op, c, id0] = u.pathname.split('/'), M = q.method;
+    this.meter();
     if (op === 'live') {
       if (q.headers.get('Upgrade') !== 'websocket') return J({ e: 'ws' }, 426);
       const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ subs: [], exp: 0 }); return new Response(null, { status: 101, webSocket: a });
     }
-    if (!op) { const m = JSON.parse(this.row('meta', 'moved') || 'null'); return J({ ok: true, name: 'dazzaz-db', ready: !!this.env.STAFF, moved: m && { at: m.at, n: m.n }, docs: this.sql.exec('SELECT COUNT(*) n FROM docs WHERE j IS NOT NULL').one().n }); }
+    if (!op) { const m = JSON.parse(this.row('meta', 'moved') || 'null'); return J({ ok: true, name: 'dazzaz-db', ready: !!this.env.STAFF, moved: m && { at: m.at, n: m.n }, seq: this.seq }); }
     if (op === 's') {
       if (M !== 'POST') return J({ e: 'method' }, 405); const t = await q.text(); if (t.length > 60000) return J({ e: 'too-big' }, 413);
       let b; try { b = JSON.parse(t) } catch (e) {} if (!isObj(b)) return J({ e: 'bad-data' }, 400);
       if (c === 'join') { const [s, d] = await join(this, b, q.headers.get('cf-connecting-ip') || '', Date.now()); return J(d, s); }
-      const me = c === 'adm' && await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, '')), [s, d] = this.season.run(c, b, !!me); return J(d, s);
+      const me = c === 'adm' && await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, '')); if (me && b.a === 'use') return J(this.used()); const [s, d] = this.season.run(c, b, !!me); return J(d, s);
     }
     if (op !== 'd' && op !== 'q' || !NAME.test(c || '')) return J({ e: 'not-found' }, 404);
     const me = await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, ''));
@@ -87,11 +106,12 @@ export class ShopDB extends DurableObject {
       if (M !== 'GET' || !me && !rules.list(c)) return no();
       const since = Math.max(0, +u.searchParams.get('since') || 0), s = this.seq, out = [];
       // stored text is joined as it is, so big collections never get parsed here
-      for (const r of this.sql.exec(since ? 'SELECT id,j,seq FROM docs WHERE c=? AND seq>?' : 'SELECT id,j,seq FROM docs WHERE c=? AND seq>? AND j IS NOT NULL', c, since)) {
+      const cur = this.sql.exec(since ? 'SELECT id,j,seq FROM docs WHERE c=? AND seq>?' : 'SELECT id,j,seq FROM docs WHERE c=? AND seq>? AND j IS NOT NULL', c, since);
+      for (const r of cur) {
         if (u.searchParams.has('k') && r.j != null && !r.j.includes('"k":' + JSON.stringify(u.searchParams.get('k')))) continue;
         out.push(`[${JSON.stringify(r.id)},${r.seq},${r.j == null ? 'null' : r.j}]`);
       }
-      return J(`{"s":${s},"docs":[${out.join(',')}]}`);
+      this.use.r += cur.rowsRead || 0; return J(`{"s":${s},"docs":[${out.join(',')}]}`);
     }
     let id; try { id = decodeURIComponent(id0 || '') } catch (e) {} if (!id || id.length > 200) return J({ e: 'bad-id' }, 400);
     if (M === 'GET') { if (!me && !rules.get(c)) return no(); const r = this.row(c, id); return J(`{"d":${r == null ? 'null' : r}}`); }

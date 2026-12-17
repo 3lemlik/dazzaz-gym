@@ -13,7 +13,7 @@ export class Member {
   rec(no, now) { return this.s.get('mday', String(no)) || { mno: no, from: dayOf(now), D: {}, used: {} }; }
   put(r) { this.s.set('mday', String(r.mno), r); }
   mark(no, t, on, now) { const r = this.rec(no, now), d = dayOf(t); r.from = Math.min(r.from, d); if (on) r.D[d] = 1; else delete r.D[d]; this.put(r); }
-  awards(no) { return this.s.rows('sdisc', '').map(x => x[1]).filter(a => no == null || a.mno === no).sort((a, b) => b.at - a.at); }
+  awards(no) { return (no == null ? this.s.db.late('sdisc', 300) : this.s.db.mine('sdisc', no, 12)).map(x => JSON.parse(x)); }
   /* where the player stands against every level of membership */
   state(m, lv, now) {
     const c = this.cfg(), r = this.rec(m.no, now), today = dayOf(now), end = dNo(m.end), late = end == null ? 0 : today - end, broke = late > c.gap, since = Math.min(today, dNo(m.since) ?? r.from), days = Object.keys(r.D).map(Number);
@@ -25,7 +25,7 @@ export class Member {
     return { c, r, T, broke, late, since };
   }
   view(m, k, now) {
-    const c0 = this.cfg(); if (!c0.on || !c0.tiers.length) return null; const log = this.s.get('mlog', k), lv = Math.max(1, N(log && log.s && log.s.lv)), S = this.state(m, lv, now), L = this.awards(m.no); if (!this.s.get('mday', String(m.no))) this.put(S.r);
+    const c0 = this.cfg(); if (!c0.on || !c0.tiers.length) return null; const lv = Math.max(1, this.s.db.lvl(k)), S = this.state(m, lv, now), L = this.awards(m.no); if (!this.s.get('mday', String(m.no))) this.put(S.r);
     let a = L.find(x => x.st === 'wait' || x.st === 'ok');
     if (a && S.broke) { a.st = 'lost'; this.s.set('sdisc', a.code, a); a = null; }
     const no = L.find(x => x.st === 'no'), hold = no && now - N(no.dat) < 30 * DAY, best = S.T.filter(t => t.ok && !t.again).sort((x, y) => y.pct - x.pct)[0];
@@ -46,6 +46,6 @@ export class Member {
         a.st = st; a.dat = now; a.why = st === 'no' ? String(b.why || '').slice(0, 120) : ''; this.s.set('sdisc', a.code, a);
       }
     }
-    const raw = this.s.get('season', 'mem'); return { mem: raw ? tidyM(raw) : null, aw: this.awards().slice(0, 300) };
+    const raw = this.s.get('season', 'mem'); return { mem: raw ? tidyM(raw) : null, aw: this.awards() };
   }
 }
