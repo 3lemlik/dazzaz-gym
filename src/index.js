@@ -2,6 +2,7 @@
 // Staff are recognised by the Firebase sign-in they already use; visitors get only what rules() allows.
 import { DurableObject } from 'cloudflare:workers';
 import { Season } from './season.js';
+import { join } from './join.js';
 
 const enc = new TextEncoder();
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -76,6 +77,7 @@ export class ShopDB extends DurableObject {
     if (op === 's') {
       if (M !== 'POST') return J({ e: 'method' }, 405); const t = await q.text(); if (t.length > 60000) return J({ e: 'too-big' }, 413);
       let b; try { b = JSON.parse(t) } catch (e) {} if (!isObj(b)) return J({ e: 'bad-data' }, 400);
+      if (c === 'join') { const [s, d] = await join(this, b, q.headers.get('cf-connecting-ip') || '', Date.now()); return J(d, s); }
       const me = c === 'adm' && await this.who((q.headers.get('authorization') || '').replace(/^Bearer /, '')), [s, d] = this.season.run(c, b, !!me); return J(d, s);
     }
     if (op !== 'd' && op !== 'q' || !NAME.test(c || '')) return J({ e: 'not-found' }, 404);
