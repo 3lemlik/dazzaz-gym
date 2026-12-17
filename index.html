@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="91">
+<meta name="dz-build" content="92">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1427,6 +1427,7 @@ body.store-on .dzi-fab,body.store-on .dzi-panel{display:none!important}
 .app>*{min-width:0}
 .os.rate{padding-inline-end:46px}
 .mtop{gap:8px}.mtop .dzlock{overflow:hidden}.mtop .dzname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:430px){.mtop{gap:3px}.mtop .gear{width:36px;padding:0}.mtop:has(.appBtn:not([hidden])) .dzw{display:none}}
 @media (max-width:400px){.mtop .dzname{font-size:14px;letter-spacing:1px}.mtop .gear{width:36px;height:36px;padding:6px}}
 .chips{max-width:100%}
 @media (max-width:760px){.dkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1527,6 +1528,7 @@ body.store-on .dzi-fab,body.store-on .dzi-panel{display:none!important}
     <span class="dzlock live"><svg class="dzmark" viewBox="0 0 272 180" aria-hidden="true"><path d="M50 5H168L98 88H142L95 175H25L91 53L5 86Z"/><path d="M186 5A84 85 0 0 1 186 175H115L213 68H162Z"/></svg><span class="dzw"><h1 class="dzname">AL<svg class="dzmini" viewBox="0 0 272 180" aria-hidden="true"><path d="M50 5H168L98 88H142L95 175H25L91 53L5 86Z"/><path d="M186 5A84 85 0 0 1 186 175H115L213 68H162Z"/></svg>ZAZ <em>GYM</em></h1></span></span>
     <div class="who" id="whoM"></div>
 <button class="gear bell" data-act="notif" aria-label="الإشعارات" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b class="nbadge" hidden></b></button>
+    <button class="gear appBtn" data-go="app" aria-label="تطبيق اللاعبين" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8M10 18h4"/></svg></button>
     <button class="gear repBtn" data-go="reports" aria-label="التقارير" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-2"/></svg></button>
     <button class="gear" data-go="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
@@ -4039,6 +4041,7 @@ const I={
  count:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 13l2 2 4-4"/></svg>',
  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>'
 };
+I.app='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8M10 18h4"/></svg>';
 I.coach='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>';
 const VIEWS=[
  {id:'home',label:'الرئيسية',icon:I.home},
@@ -4048,6 +4051,7 @@ const VIEWS=[
  {id:'sales',label:'المبيعات',icon:I.sales},
  {id:'orders',label:'الطلبات',icon:I.orders},
  {id:'coach',label:'المدرب',icon:I.coach},
+ {id:'app',label:'التطبيق',icon:I.app},
  {id:'reports',label:'التقارير',icon:I.report}
 ];
 const CATS=['بروتين','كرياتين','أحماض أمينية','ما قبل التمرين','غينر / زيادة وزن','حارق دهون','فيتامينات ومعادن','أوميغا 3','بارات وسناك','إكسسوارات','أخرى'];
@@ -4207,7 +4211,8 @@ const PERMS=[
  ['orders','الطلبات والمتجر'],
  ['reports','التقارير وكشوفات الموظفين وسجل التعديلات'],
  ['users','إدارة المستخدمين'],
- ['coach','البرامج التدريبية (اللاعبين والكورسات)']
+ ['coach','البرامج التدريبية (اللاعبين والكورسات)'],
+ ['app','تطبيق اللاعبين (السيزن والجوائز)']
 ];
 const ROLES={
  admin:{name:'مدير',perms:PERMS.map(p=>p[0])},
@@ -4628,8 +4633,9 @@ function confirmSheet(title,body,okLabel,fn){
 function renderNav(){
   document.querySelectorAll('.gear').forEach(g=>{if(ui.view==='settings')g.setAttribute('aria-current','page');else g.removeAttribute('aria-current')});
   const VV=VIEWS.filter(v=>can(v.id));
-  const DV=VV.filter(v=>v.id!=='reports');
+  const DV=VV.filter(v=>v.id!=='reports'&&v.id!=='app');
   $('#dock').style.gridTemplateColumns=`repeat(${Math.max(1,DV.length)},1fr)`;
+  document.querySelectorAll('.appBtn').forEach(b=>{b.hidden=!can('app');if(ui.view==='app')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.repBtn').forEach(b=>{b.hidden=!can('reports');if(ui.view==='reports')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const sell=VV.find(v=>v.id==='sell');
   const nNew=S.orders.filter(o=>o.status==='new').length;const nb=id=>id==='orders'&&nNew?`<b class="nb">${nNew}</b>`:'';
@@ -4801,7 +4807,7 @@ function render(){
   document.body.classList.remove('locked');lastGate='';
   const allowed=VIEWS.filter(x=>can(x.id)).map(x=>x.id);
   if(ui.view!=='settings'&&!allowed.includes(ui.view)){ui.view=allowed[0]||'settings';renderNav()}
-  let html=({home:viewHome,sell:viewSell,stock:viewStock,buy:viewBuy,sales:viewSales,orders:viewOrders,reports:viewReports,coach:viewCoach,settings:viewSettings}[ui.view])();
+  let html=({home:viewHome,sell:viewSell,stock:viewStock,buy:viewBuy,sales:viewSales,orders:viewOrders,reports:viewReports,coach:viewCoach,app:viewApp,settings:viewSettings}[ui.view])();
   if(!can('home')&&ui.view===allowed[0])html=dashHero()+html;
   try{if(ui.view!=='settings'&&!(ui.view==='coach'&&ui.co&&ui.co.pid))html=noticeStrip()+html}catch(e){}
   v.innerHTML=html;
@@ -4869,7 +4875,7 @@ function viewHome(){
     :`<div class="empty"><b>ماكو مبيعات ${RANGE_LABELS[ui.range]}</b>أول ما تسجل بيع راح يظهر هنا ترتيب المنتجات.</div>`}
   </div>`;
 }
-const CODES={home:'01 · DASHBOARD',sell:'02 · POINT OF SALE',stock:'03 · INVENTORY',buy:'04 · PROCUREMENT',sales:'05 · SALES LOG',orders:'06 · ONLINE ORDERS',reports:'07 · REPORTS',coach:'08 · TRAINING',settings:'09 · SYSTEM'};
+const CODES={home:'01 · DASHBOARD',sell:'02 · POINT OF SALE',stock:'03 · INVENTORY',buy:'04 · PROCUREMENT',sales:'05 · SALES LOG',orders:'06 · ONLINE ORDERS',reports:'07 · REPORTS',coach:'08 · TRAINING',app:'09 · PLAYERS APP',settings:'10 · SYSTEM'};
 let HERO_EM=null;
 const DZQ=['الانضباط يصنع الأبطال 💪','الوحش ما يوقف، يكمّل','كل قطعة تبيعها تقرّب زبون من هدفه','ابدأ قوي، وخلّص أقوى','النجاح تكرار يومي','خدمة الزبون هي أقوى مكمّل'];let dzqi=0;
 function dashHero(o){
@@ -7575,6 +7581,49 @@ function glParse(s){s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.ind
 function glSave(){if(!isAdmin())return;const t=(($('#glT')||{}).value||'').trim(),r=glR();if(!t){if(!(GL&&N(GL.lat)))return toast('سجل الموقع أول','bad');return glPut({r},'انحفظت المسافة')}
   const p=glParse(t);if(!p)return toast(/goo\.gl/.test(t)?'الرابط المختصر ما ينقري. افتحه بالخرائط، دوس مطول على القاعة وانسخ الإحداثيات':'ما لكيت إحداثيات بهذا النص','bad');glPut({lat:p[0],lng:p[1],acc:0,r,on:1},'تسجل موقع القاعة واشتغل القفل')}
 function glOn(){if(isAdmin()&&GL&&N(GL.lat))glPut({on:GL.on?0:1},GL.on?'انطفى القفل':'اشتغل القفل')}
+/* ---------- قسم التطبيق: السيزن والمهام والصناديق والجوائز وموقع القاعة ---------- */
+const SZ={st:'',d:null,c:null,dirty:0,who:0},SZID=()=>Math.random().toString(36).slice(2,8);
+const SZDEF=()=>({on:0,no:1,name:'السيزن الأول',st:'2026-12-21',days:45,minMin:30,minSets:8,cap:5,day:20,full:20,skip:3,lvl:100,prizes:['','',''],box:{pct:30,lo:10,hi:30,items:[]},mis:[
+ {sc:'w',k:'days',n:3,pt:20,box:0},{sc:'w',k:'days',n:4,pt:0,box:1},{sc:'w',k:'clean',n:3,pt:30,box:0},{sc:'w',k:'early',n:2,pt:15,box:0},{sc:'d',k:'clean',n:1,pt:10,box:0},{sc:'s',k:'days',n:15,pt:0,box:1},{sc:'s',k:'days',n:25,pt:0,box:2},{sc:'s',k:'weeks',n:4,m:3,pt:50,box:1}].map(m=>Object.assign({id:SZID(),m:3,on:1},m))});
+async function szCall(b){const r=await fetch(fbCfg().cloud+'/s/adm',{method:'POST',headers:{'content-type':'text/plain',authorization:'Bearer '+await fbTok()},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.e),{code:j.e});return j}
+function szTake(d,keep){d=Object.assign({cfg:null,P:[],wins:[],left:[],day:0},d);SZ.d=d;SZ.st='ok';if(!keep||!SZ.dirty){SZ.c=JSON.parse(JSON.stringify(d.cfg||SZDEF()));SZ.dirty=0}render()}
+function szLoad(f){if(!onCloud()||mode!=='db'||(SZ.st&&!f))return;SZ.st=SZ.d?SZ.st:'w';szCall({a:'get'}).then(d=>szTake(d,1)).catch(()=>{SZ.st='er';render()})}
+async function szDo(b,msg){try{szTake(await szCall(b),b.a!=='save');if(msg)toast(msg)}catch(e){toast(e.code==='permission-denied'?'ما عندك صلاحية':'ما صار، تأكد من النت وجرب','bad')}}
+const szCnt=(x,a,b,c,d)=>x===1?a:x===2?b:x<=10&&x>2?x+' '+c:x+' '+d,szD=t=>{const d=new Date(t+108e5);return `${d.getUTCDate()}/${d.getUTCMonth()+1}`},szEnd=c=>szD(Date.parse(c.st+'T00:00:00Z')+(c.days-1)*864e5);
+const SZW={short:'وقته قصير',few:'جولاته قليلة',fast:'انكتب بسرعة',away:'طلع قبل لا يخلص',noloc:'موقعه مطفي',late:'بقى مفتوح هواي'};
+function viewApp(){szLoad();const T=ui.ap||'s',c=SZ.c,d=SZ.d,tabs=[['s','السيزن'],['m','المهام'],['p','الجوائز والصناديق'],['t','الترتيب'],['g','التسليم'],['l','موقع القاعة']],wait=d?d.wins.filter(w=>w.st==='wait').length:0;
+  const fi=(p,l,v,t)=>`<div class="fld"><label for="sz-${p}">${l}</label><input id="sz-${p}" data-sf="${p}" value="${esc(v==null?'':v)}" ${t==='n'?'inputmode="numeric"':t==='d'?'type="date"':''}></div>`;
+  const sv=`<div class="sheet-actions" style="margin-top:16px"><button type="button" class="btn primary" data-sz="save" ${SZ.dirty?'':'disabled'}>${SZ.dirty?'حفظ التغييرات':'محفوظ'}</button></div>`;
+  const B={s:()=>{const st=d.cfg?d.st:'new',P=d.P.filter(p=>p.n).length;return `<div class="panel"><h3>${esc(c.name||'السيزن '+c.no)}</h3>
+     <div class="setrow"><div><b>${{new:'بعده ما بدى',off:'مطفي، اللاعبين ما يشوفونه',soon:'ظاهر للاعبين، ويبدي '+szD(Date.parse(c.st+'T00:00:00Z')),on:`شغال، اليوم ${d.day+1} من ${c.days}`,end:'خلص'}[st]}</b><small>${st==='on'?`${szCnt(P,'لاعب واحد','لاعبين','لاعبين','لاعب')} جمعوا نقاط`:`من ${szD(Date.parse(c.st+'T00:00:00Z'))} إلى ${szEnd(c)}`}</small></div><button class="toggle" data-sz="on" aria-pressed="${!!c.on}" aria-label="تشغيل السيزن"></button></div>
+     ${!N(GL&&GL.lat)||!GL.on?`<p class="note">قفل القاعة مطفي، فالسيزن ما يكدر يتأكد إن اللاعب موجود. سجل الموقع من «موقع القاعة».</p>`:''}
+     ${d.end?`<div style="margin:14px 0">${d.end.top.map(x=>`<div class="setrow"><div><b>${x.r}. ${esc(x.nm)}</b><small>${esc(c.prizes[x.r-1]||'بدون جائزة')}</small></div><b>${x.sp} نقطة</b></div>`).join('')||'<p class="sub">محد جمع نقاط بهذا السيزن.</p>'}</div><button class="btn primary" data-sz="next">جهز السيزن الجاي</button>`:''}
+     <div class="form" style="margin-top:14px">${fi('name','اسم السيزن',c.name)}${fi('st','يوم البداية',c.st,'d')}${fi('days','مدته بالأيام',c.days,'n')}${fi('lvl','كم نقطة يصعد لفل',c.lvl,'n')}</div></div>
+     <div class="panel" style="margin-top:14px"><h3>حساب النقاط</h3><p class="sub" style="margin-top:-6px">الوزن والوقت ما بيهن نقاط. الوقت بس شرط حتى ينحسب التمرين.</p><div class="form">${fi('day','نقاط يوم التمرين',c.day,'n')}${fi('full','نقاط إكمال الجدول',c.full,'n')}${fi('skip','ينقص عن كل تخطي',c.skip,'n')}${fi('cap','أعلى أيام تنحسب بالأسبوع',c.cap,'n')}${fi('minMin','أقل وقت للتمرين بالدقايق',c.minMin,'n')}${fi('minSets','أقل عدد جولات',c.minSets,'n')}</div>${sv}</div>`},
+   m:()=>`<div class="panel"><h3>المهام</h3><p class="sub" style="margin-top:-6px">السيرفر يحسبها وحده من تمارين اللاعب، وينطي جائزتها فورا.</p>${c.mis.map((m,i)=>`<div class="setrow"><div style="min-width:0;flex:1"><b>${szMis(m)}</b><small>${[m.pt?m.pt+' نقطة':'',m.box?szCnt(m.box,'صندوق','صندوقين','صناديق','صندوق'):''].filter(Boolean).join(' و')||'بدون جائزة'}</small></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm ghost" data-sz="medit" data-i="${i}">تعديل</button><button class="toggle" data-sz="mon" data-i="${i}" aria-pressed="${!!m.on}" aria-label="تشغيل المهمة"></button></div></div>`).join('')}
+     <div class="sheet-actions" style="margin-top:16px"><button class="btn primary" data-sz="save" ${SZ.dirty?'':'disabled'}>${SZ.dirty?'حفظ التغييرات':'محفوظ'}</button><button class="btn" data-sz="medit" data-i="-1">مهمة جديدة</button></div></div>`,
+   p:()=>`<div class="panel"><h3>جوائز الأوائل الثلاث</h3><div class="form">${['الأول','الثاني','الثالث'].map((l,i)=>fi('prizes.'+i,'المركز '+l,c.prizes[i])).join('')}</div></div>
+     <div class="panel" style="margin-top:14px"><h3>الصناديق العشوائية</h3><div class="form">${fi('box.pct','نسبة ربح الجائزة %',c.box.pct,'n')}<div class="fld"><label>الباقي نقاط، من وإلى</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input data-sf="box.lo" id="sz-lo" inputmode="numeric" value="${c.box.lo}" aria-label="أقل نقاط"><input data-sf="box.hi" id="sz-hi" inputmode="numeric" value="${c.box.hi}" aria-label="أعلى نقاط"></div></div></div>
+     <h4 style="margin:18px 0 6px">جوائز الصناديق</h4>${c.box.items.map((x,i)=>{const L=d.left.find(y=>y.id===x.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 78px 44px;gap:8px;align-items:end;margin-bottom:8px"><div class="fld"><label for="sz-i${i}">الجائزة${L?`، باقي ${L.l}`:''}</label><input id="sz-i${i}" data-sf="box.items.${i}.n" value="${esc(x.n)}"></div><div class="fld"><label for="sz-q${i}">العدد</label><input id="sz-q${i}" data-sf="box.items.${i}.q" inputmode="numeric" value="${x.q}"></div><button class="btn ghost" style="padding:0;min-height:44px" data-sz="idel" data-i="${i}" aria-label="حذف الجائزة">×</button></div>`}).join('')||'<p class="note">ماكو جوائز بعد، فالصناديق تنطي نقاط بس.</p>'}
+     <button class="btn sm" data-sz="iadd">ضيف جائزة</button><p class="sub" style="margin:12px 0 0">العدد هو كل الي ينطى بالسيزن. من يخلص، الجائزة توكف وحدها. اللاعب يشوف النسبة والباقي.</p>${sv}</div>`,
+   t:()=>{const L=d.P;return `<div class="panel"><h3>ترتيب اللاعبين <button class="btn sm ghost" data-sz="ref">تحديث</button></h3>${L.map(p=>`<div class="setrow"><div style="min-width:0"><b>${p.r?p.r+'. ':''}${esc(p.nm)}</b><small>${p.ban?'موقوف من الترتيب':`${p.sp} نقطة، ${szCnt(p.n,'يوم واحد','يومين','أيام','يوم')}${p.box?`، عنده ${szCnt(p.box,'صندوق','صندوقين','صناديق','صندوق')}`:''}`}${p.W.filter(w=>!w.q).length?`<br><span style="color:#f2596a">تمارين مرفوضة: ${p.W.filter(w=>!w.q).length}</span>`:''}</small></div><button class="btn sm ghost" data-sz="who" data-i="${p.mno}">تفاصيل</button></div>`).join('')||'<p class="sub">بعد محد تمرن بهذا السيزن.</p>'}</div>`},
+   g:()=>`<div class="panel"><h3>تسليم الجوائز <button class="btn sm ghost" data-sz="ref">تحديث</button></h3><p class="sub" style="margin-top:-6px">اللاعب يوريك كوده. طابقه ويه القائمة وسلم الجائزة.</p>${d.wins.map(w=>`<div class="setrow" style="${w.st==='given'?'opacity:.6':''}"><div style="min-width:0"><b>${esc(w.what)}</b><small>${esc(w.nm)}، ${w.src==='top'?'المركز '+w.r:'من صندوق'}، ${szD(w.at)}</small></div><div style="display:flex;gap:12px;align-items:center"><b dir="ltr" style="letter-spacing:2px">${esc(w.code)}</b><button class="btn sm ${w.st==='given'?'ghost':'primary'}" data-sz="give" data-i="${esc(w.code)}" data-on="${w.st==='given'?0:1}">${w.st==='given'?'تراجع':'سلمتها'}</button></div></div>`).join('')||'<p class="sub">بعد محد ربح جائزة.</p>'}</div>`,
+   l:()=>gymPanel()||'<div class="panel"><p class="sub">موقع القاعة يغيره المدير بس.</p></div>'};
+  if(isAdmin())glLoad();
+  return `${head('تطبيق اللاعبين','السيزن والمهام والجوائز، وكل الي يخص تطبيق اللاعب.')}<div class="chips" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button class="chip" data-sz="tab" data-i="${k}" aria-pressed="${T===k}">${l}${k==='g'&&wait?' '+wait:''}</button>`).join('')}</div>
+   ${T==='l'?B.l():!onCloud()||mode!=='db'?'<div class="panel"><p class="note">لازم تكون مربوط بقاعدة البيانات أونلاين.</p></div>':SZ.st==='er'?'<div class="panel empty"><b>ما كدرنا نجيب السيزن</b><button class="btn" data-sz="ref" style="margin-top:12px">جرب مرة ثانية</button></div>':!d?'<div class="panel empty"><b>لحظة…</b></div>':B[T]()}`}
+function szMis(m){const d=szCnt(m.n,'يوم واحد','يومين','أيام','يوم'),w=m.sc==='d'?' اليوم':m.sc==='w'?' بالأسبوع':' بالسيزن';return m.k==='days'?(m.sc==='d'?'تمرن اليوم':'تمرن '+d+w):m.k==='clean'?szCnt(m.n,'تمرين كامل','تمرينين كاملات','تمارين كاملة','تمرين كامل')+w+' بلا تخطي':m.k==='early'?szCnt(m.n,'تمرين واحد','تمرينين','تمارين','تمرين')+' قبل الساعة 2 الظهر'+w:`${szCnt(m.n,'أسبوع واحد','أسبوعين','أسابيع','أسبوع')} ورا بعض، كل أسبوع ${szCnt(m.m,'يوم','يومين','أيام','يوم')}`}
+function szMisSheet(i){const c=SZ.c,m=i<0?{id:SZID(),sc:'w',k:'days',n:3,m:3,pt:20,box:0,on:1}:c.mis[i],s=(id,l,L,v)=>`<div class="fld"><label for="${id}">${l}</label><select id="${id}">${L.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div>`,f=(id,l,v)=>`<div class="fld"><label for="${id}">${l}</label><input id="${id}" inputmode="numeric" value="${v}"></div>`;
+  openSheet(`<h3>${i<0?'مهمة جديدة':'تعديل المهمة'}</h3><p class="sub" id="mzT"></p><div class="form">${s('mzK','شنو يسوي',[['days','أيام تمرين'],['clean','تمارين كاملة بلا تخطي'],['early','تمارين قبل الساعة 2 الظهر'],['weeks','أسابيع ورا بعض']],m.k)}${s('mzS','تتجدد',[['d','كل يوم'],['w','كل أسبوع'],['s','مرة وحدة بالسيزن']],m.sc)}${f('mzN','العدد المطلوب',m.n)}${f('mzM','أيام كل أسبوع',m.m)}${f('mzP','جائزتها نقاط',m.pt)}${f('mzB','جائزتها صناديق',m.box)}</div><div class="sheet-actions"><button class="btn primary" id="mzO">تمام</button>${i<0?'':'<button class="btn danger" id="mzD">احذفها</button>'}</div>`,q=>{const g=id=>q.querySelector('#'+id),rd=()=>{const k=g('mzK').value,sc=k==='weeks'?'s':g('mzS').value;return {id:m.id,on:m.on,k,sc,n:Math.max(1,sc==='d'?1:N(g('mzN').value)),m:Math.min(7,Math.max(1,N(g('mzM').value))),pt:N(g('mzP').value),box:N(g('mzB').value)}},up=()=>{const x=rd();g('mzT').textContent='تطلع للاعب: '+szMis(x);g('mzM').closest('.fld').hidden=x.k!=='weeks';g('mzS').closest('.fld').hidden=x.k==='weeks';g('mzN').closest('.fld').hidden=x.sc==='d'};q.addEventListener('input',up);q.addEventListener('change',up);up();
+   g('mzO').onclick=()=>{const x=rd();if(!x.pt&&!x.box)return toast('حدد جائزة للمهمة','bad');if(x.sc==='w'&&x.k!=='weeks'&&x.n>Math.min(7,N(c.cap)))return toast(`بالأسبوع تنحسب ${c.cap} أيام بس، فمحد يكدر يكملها`,'bad');if(i<0)c.mis.push(x);else c.mis[i]=x;SZ.dirty=1;closeSheet();render()};if(g('mzD'))g('mzD').onclick=()=>{c.mis.splice(i,1);SZ.dirty=1;closeSheet();render()}})}
+function szWho(no){const p=SZ.d.P.find(x=>x.mno===no);if(!p)return;openSheet(`<h3>${esc(p.nm)}</h3><p class="sub">عضو رقم ${String(p.mno).padStart(4,'0')}، ${p.sp} نقطة</p>${p.W.map(w=>`<div class="setrow"><div><b>${esc(w.t||'تمرين')}</b><small>${szD(w.s)}، ${w.min} دقيقة، كمل ${Math.round(w.r*100)}%${w.sk?`، تخطى ${w.sk}`:''}</small></div>${w.q?`<button class="btn sm ghost" data-sz="void" data-i="${p.mno}" data-w="${esc(w.w)}" data-on="${w.v?0:1}">${w.v?'رجعه':'الغيه'}</button>`:`<span style="color:#f2596a;font-size:13px">${SZW[w.why]||'ما انحسب'}</span>`}</div>`).join('')||'<p class="sub">ما عنده تمارين.</p>'}<div class="sheet-actions" style="margin-top:14px"><button class="btn primary" data-sz="gift" data-i="${p.mno}">اهديه صندوق</button><button class="btn ${p.ban?'':'danger'}" data-sz="ban" data-i="${p.mno}" data-on="${p.ban?0:1}">${p.ban?'رجعه للترتيب':'وقفه من الترتيب'}</button></div>`)}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sf;if(!k||!SZ.c)return;const P=k.split('.');let o=SZ.c;P.slice(0,-1).forEach(x=>o=o[x]);const num=e.target.inputMode==='numeric';o[P.at(-1)]=num?e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''):e.target.value;if(!SZ.dirty){SZ.dirty=1;document.querySelectorAll('[data-sz=save]').forEach(b=>{b.disabled=false;b.textContent='حفظ التغييرات'})}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b||!can('app'))return;const a=b.dataset.sz,i=b.dataset.i,on=N(b.dataset.on),c=SZ.c;
+  ({tab(){ui.ap=i;if(i==='t'||i==='g')szLoad(1);render()},ref(){SZ.st=SZ.d?'ok':'';szLoad(1);toast('تحدث')},save(){if(!c.mis.some(m=>m.on)&&c.on)return toast('شغل مهمة وحدة على الأقل','bad');szDo({a:'save',cfg:c},'انحفظ')},
+   on(){if(!c.on&&!c.prizes.some(Boolean))return toast('اكتب جوائز الأوائل أول','bad');c.on=c.on?0:1;szDo({a:'save',cfg:c},c.on?'السيزن ظهر للاعبين':'انطفى السيزن')},
+   medit(){szMisSheet(+i)},mon(){c.mis[i].on=c.mis[i].on?0:1;SZ.dirty=1;render()},iadd(){c.box.items.push({id:SZID(),n:'',q:1});SZ.dirty=1;render()},idel(){c.box.items.splice(+i,1);SZ.dirty=1;render()},
+   who(){szWho(+i)},async void(){await szDo({a:'void',mno:+i,w:b.dataset.w,on},on?'التغى التمرين ونقاطه':'رجع التمرين');szWho(+i)},async ban(){await szDo({a:'ban',mno:+i,on},on?'توقف من الترتيب':'رجع للترتيب');szWho(+i)},async gift(){await szDo({a:'gift',mno:+i,n:1},'وصله صندوق');szWho(+i)},give(){szDo({a:'give',code:i,on},on?'تسجلت مستلمة':'رجعت بالانتظار')},
+   next(){const d=SZDEF(),o=JSON.parse(JSON.stringify(c)),t=new Date(Date.now()+108e5+864e5).toISOString().slice(0,10);SZ.c=Object.assign(o,{on:0,no:N(c.no)+1,name:'السيزن '+(['','الأول','الثاني','الثالث','الرابع','الخامس','السادس'][N(c.no)+1]||N(c.no)+1),st:t,prizes:['','','']});confirmSheet('السيزن الجاي','ترتيب اللاعبين ولفل السيزن يبدي من الصفر، واللفل الدائم يبقى. سلم جوائز الفائزين أول، وأسماؤهم وأكوادهم تبقى محفوظة بالتسليم.','جهزه',()=>szDo({a:'save',cfg:SZ.c},'تجهز، اكتب جوائزه وشغله'))}}[a]||(()=>{}))()});
 function mbPanel(c){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'club',ph=coPhone(c.phone);
   const t=`هلا ${c.name} 💪\nهذا تطبيقك الخاص من الدزاز جم، بي تمرينك جولة بجولة وعضلاتك وأكلك.\n\nافتحه من هنا:\n${u}#k=${ph}.${c.mc||''}\n\nوإذا طلب منك رمز: ${c.mc||''}\nلا تنطي الرمز لأحد.`;
   return `<div class="panel"><h3>تطبيق اللاعب</h3>${c.mc?`<div class="co-stats"><div class="co-st"><span>رقم العضوية</span><b>${String(c.mno||0).padStart(4,'0')}</b></div><div class="co-st"><span>رمز الدخول</span><b dir="ltr" style="user-select:all;letter-spacing:2px">${esc(c.mc)}</b></div><div class="co-st"><span>ينتهي الاشتراك</span><b>${c.endDate?fmtDate(c.endDate):'ما محدد'}</b></div></div>
@@ -8191,7 +8240,6 @@ function viewSettings(){
     <div class="setrow"><div><b>${mode==='db'?'محفوظة أونلاين':'محفوظة على هذا الجهاز'}</b><small>${S.products.length} منتج • ${S.purchases.length} فاتورة شراء • ${S.sales.length} عملية بيع • ${S.users.length} مستخدم</small></div></div>
     ${has&&can('users')?`<div class="setrow"><div><b>البيانات التجريبية</b><small>المنتجات والعمليات المعلّمة "مثال"</small></div><button class="btn sm danger" data-act="clear-samples">احذفها</button></div>`:''}
   </div>
-  ${gymPanel()}
   ${onlinePanel()}
   ${backupPanel()}`;
 }
