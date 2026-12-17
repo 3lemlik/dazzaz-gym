@@ -112,7 +112,7 @@ export class Season {
   /* the screen on the gym wall: opens with its own code, shows what players already see */
   tv(c, b, now) {
     const t = this.get('season', 'tv'); if (!t || String(b.s || '').toUpperCase() !== t.code) return [403, { e: 'permission-denied' }];
-    const o = { msg: t.msg || '', at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
+    const o = { msg: t.msg || '', hid: t.hid || [], at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
     this.settle(c, now); const B = this.board(c), d = dayOf(now) - S0(c), st = this.state(c, now), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = this.rows('splay', c.no + '_').map(x => x[1]).filter(p => !p.ban);
     const here = P.filter(p => p.op && now - p.op.s < 3 * 36e5), did = P.filter(p => (p.W || []).some(w => w.q && !w.v && dayOf(w.s) === today));
     return [200, { ...o, st, name: c.name, no: c.no, from: c.st, days: c.days, day: d, prizes: c.prizes, top: B.slice(0, 10).map((x, i) => ({ r: i + 1, id: x.mno, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl) })), all: B.length,
@@ -122,7 +122,7 @@ export class Season {
       wins: this.rows('swins', '').map(x => x[1]).filter(w => w.no === c.no && w.src === 'box').sort((x, y) => y.at - x.at).slice(0, 6).map(w => { const p = this.get('splay', c.no + '_' + w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
   }
   admin(c, b, now) {
-    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); this.set('season', 'tv', t); return [200, { tv: t }]; }
+    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = [...A, 'ev'].filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
     if (b.a === 'save') { const o = this.get('season', 'cfg'), n = tidy(b.cfg); if (o && n.no < N(o.no)) return [400, { e: 'old-season' }]; this.set('season', 'cfg', n); this.b = null; c = n; }
     if (!c) return [200, { cfg: null }];
     this.settle(c, now); const P = b.mno && this.get('splay', c.no + '_' + b.mno);
