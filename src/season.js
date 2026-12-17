@@ -68,7 +68,7 @@ export class Season {
     const st = this.state(c, now), p = this.player(c, m), t = Math.min(c.days - 1, dayOf(now) - S0(c)), L = counted(c, p), B = this.board(c), sp = points(c, p), i = B.findIndex(x => x.mno === m.no);
     const nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, e = this.get('season', 'end_' + c.no);
     return { st, no: c.no, name: c.name, from: c.st, days: c.days, day: t, cap: c.cap, pts: { day: c.day, full: c.full, skip: c.skip }, minMin: c.minMin, minSets: c.minSets, prizes: c.prizes, lvl: c.lvl,
-      box: { pct: c.box.pct, lo: c.box.lo, hi: c.box.hi, items: this.left(c).map(x => ({ n: x.n, l: x.l })) },
+      box: { lo: c.box.lo, hi: c.box.hi, items: this.left(c).map(x => ({ n: x.n, l: x.l ? 1 : 0 })) },
       mis: c.mis.filter(x => x.on).map(x => ({ id: x.id, sc: x.sc, k: x.k, n: x.n, m: x.m, pt: x.pt, box: x.box, v: t < 0 ? 0 : Math.min(x.n, progress(c, x, L, t)), ok: p.got && p.got[per(x, t)] ? 1 : 0 })),
       me: { sp, lv: 1 + Math.floor(sp / c.lvl), in: sp % c.lvl, r: i < 0 ? 0 : i + 1, box: p.box, hid: p.hid ? 1 : 0, ban: p.ban ? 1 : 0, d: L.map(x => x.d), xp: this.xp(m.no) },
       top: B.slice(0, 50).map((x, q) => ({ r: q + 1, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl), me: x.mno === m.no ? 1 : 0 })), all: B.length,
@@ -76,6 +76,7 @@ export class Season {
   }
   run(op, b, staff) {
     const now = Date.now(), c = this.cfg();
+    if (op === 'tv') return this.tv(c, b, now);
     if (op === 'adm') return staff ? this.admin(c, b, now) : [403, { e: 'permission-denied' }];
     if (typeof b.k !== 'string' || !/^[0-9a-f]{40}$/.test(b.k)) return [400, { e: 'bad-key' }];
     const m = this.get('members', b.k); if (!m || m.card || !m.no) return [403, { e: 'permission-denied' }];
@@ -108,7 +109,20 @@ export class Season {
     }
     return [404, { e: 'not-found' }];
   }
+  /* the screen on the gym wall: opens with its own code, shows what players already see */
+  tv(c, b, now) {
+    const t = this.get('season', 'tv'); if (!t || String(b.s || '').toUpperCase() !== t.code) return [403, { e: 'permission-denied' }];
+    const o = { msg: t.msg || '', at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
+    this.settle(c, now); const B = this.board(c), d = dayOf(now) - S0(c), st = this.state(c, now), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = this.rows('splay', c.no + '_').map(x => x[1]).filter(p => !p.ban);
+    const here = P.filter(p => p.op && now - p.op.s < 3 * 36e5), did = P.filter(p => (p.W || []).some(w => w.q && !w.v && dayOf(w.s) === today));
+    return [200, { ...o, st, name: c.name, no: c.no, from: c.st, days: c.days, day: d, prizes: c.prizes, top: B.slice(0, 10).map((x, i) => ({ r: i + 1, id: x.mno, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl) })), all: B.length,
+      now: here.sort((x, y) => y.op.s - x.op.s).slice(0, 12).map(p => ({ id: p.mno, nm: nm(p), m: Math.floor((now - p.op.s) / 6e4) })), here: here.length, today: new Set([...here, ...did].map(p => p.mno)).size,
+      last: did.flatMap(p => p.W.filter(w => w.q && !w.v && dayOf(w.s) === today).map(w => ({ k: p.mno + '_' + w.w, nm: nm(p), at: w.f, r: w.r, sk: w.sk }))).sort((x, y) => y.at - x.at).slice(0, 8),
+      mis: c.mis.filter(m => m.on && m.sc !== 'd').slice(0, 6).map(m => ({ sc: m.sc, k: m.k, n: m.n, m: m.m, pt: m.pt, box: m.box })),
+      wins: this.rows('swins', '').map(x => x[1]).filter(w => w.no === c.no && w.src === 'box').sort((x, y) => y.at - x.at).slice(0, 6).map(w => { const p = this.get('splay', c.no + '_' + w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
+  }
   admin(c, b, now) {
+    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); this.set('season', 'tv', t); return [200, { tv: t }]; }
     if (b.a === 'save') { const o = this.get('season', 'cfg'), n = tidy(b.cfg); if (o && n.no < N(o.no)) return [400, { e: 'old-season' }]; this.set('season', 'cfg', n); this.b = null; c = n; }
     if (!c) return [200, { cfg: null }];
     this.settle(c, now); const P = b.mno && this.get('splay', c.no + '_' + b.mno);
