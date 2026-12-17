@@ -107,7 +107,7 @@ export class ShopDB extends DurableObject {
       d = n;
     }
     if (!me && !rules.set(c, id, d, old, (a, b) => this.row(a, b) != null)) return no();
-    if (['season', 'splay', 'swins', 'sxp'].includes(c)) return no();
+    if (['season', 'splay', 'swins', 'sxp', 'mday', 'sdisc'].includes(c)) return no();
     const j = JSON.stringify(d); return J({ s: j === oj ? this.seq : this.put(c, id, j) });
   }
   async webSocketMessage(w, m) {

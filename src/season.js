@@ -1,3 +1,4 @@
+import { Member } from './member.js';
 // Seasons: the judge. Time, place, points and draws are decided here; the phone only reports.
 // Weight lifted never enters, and workout length is only a gate (too quick = not counted), never points.
 const DAY = 864e5, TZ = 3 * 36e5, N = x => +x || 0, dayOf = t => Math.floor((t + TZ) / DAY);
@@ -32,7 +33,8 @@ const per = (m, today) => m.id + ':' + (m.sc === 'd' ? 'd' + today : m.sc === 'w
 export const points = (c, p) => Math.max(0, counted(c, p).reduce((a, x) => a + x.pt, 0) + Object.values(p.got || {}).reduce((a, g) => a + g[0], 0));
 
 export class Season {
-  constructor(db) { this.db = db; this.b = null; }
+  constructor(db) { this.db = db; this.b = null; this.mem = new Member(this); }
+  newCode() { return code(); }
   get(c, id) { const r = this.db.row(c, id); return r == null ? null : JSON.parse(r); }
   set(c, id, d) { this.db.put(c, id, JSON.stringify(d)); }
   cfg() { const x = this.get('season', 'cfg'); return x ? tidy(x) : null; }
@@ -75,13 +77,28 @@ export class Season {
       wins: this.rows('swins', '').map(x => x[1]).filter(x => x.mno === m.no).sort((a, b) => b.at - a.at).slice(0, 20).map(x => ({ what: x.what, code: x.code, st: x.st, src: x.src, r: x.r, at: x.at })), end: e ? e.top.map(x => ({ r: x.r, nm: nm(x), sp: x.sp })) : null };
   }
   run(op, b, staff) {
-    const now = Date.now(), c = this.cfg();
+    const now = Date.now(), r = this.play(op, b, staff, now); if (r[0] !== 200 || op === 'tv') return r;
+    if (op === 'adm') { if (b.a !== 'tv') Object.assign(r[1], this.mem.admin(b, now)); return r; }
+    const m = this.get('members', b.k); (r[1].v || r[1]).mb = this.mem.view(m, b.k, now); return r;
+  }
+  /* why a finished workout does not count; '' = it does */
+  judge(c, o, b, now) { const sets = range(b.sets, 1, 300, 1), done = range(b.done, 0, sets, 0), el = Math.min(now - o.s, Math.max(0, N(b.dur)) || 0); return now - o.s > 6 * 36e5 ? 'late' : el < c.minMin * 6e4 ? 'short' : done < c.minSets ? 'few' : el / done < 4e4 || N(b.fast) > .4 ? 'fast' : this.at(b); }
+  /* between seasons training days still count for the membership */
+  track(op, b, m, now, st) {
+    const out = { st, me: { xp: this.xp(m.no) } }, w = String(b.w || '').slice(0, 20), r = this.mem.rec(m.no, now);
+    if (op === 'start' && w) { const why = m.end && dayOf(now) > dayOf(Date.parse(m.end + 'T12:00:00Z')) ? 'exp' : this.at(b); if (why) return [200, { ok: 0, why }]; if (!r.op || r.op.w !== w) { r.op = { w, s: now }; this.mem.put(r); } return [200, { ok: 1 }]; }
+    if (op === 'done') { const o = r.op; if (!o || o.w !== w) return [200, { q: 0, why: 'nostart', v: out }]; const why = this.judge(this.cfg() || tidy({}), o, b, now); delete r.op; if (!why) r.D[dayOf(o.s)] = 1; this.mem.put(r); return [200, { q: 0, why: why || 'off', v: out }]; }
+    return null;
+  }
+  play(op, b, staff, now) {
+    const c = this.cfg();
     if (op === 'tv') return this.tv(c, b, now);
     if (op === 'adm') return staff ? this.admin(c, b, now) : [403, { e: 'permission-denied' }];
     if (typeof b.k !== 'string' || !/^[0-9a-f]{40}$/.test(b.k)) return [400, { e: 'bad-key' }];
     const m = this.get('members', b.k); if (!m || m.card || !m.no) return [403, { e: 'permission-denied' }];
-    if (!c || !c.on) return [200, { st: 'off', me: { xp: this.xp(m.no) } }];
+    if (!c || !c.on) return this.track(op, b, m, now, 'off') || [200, { st: 'off', me: { xp: this.xp(m.no) } }];
     this.settle(c, now); const st = this.state(c, now), p = this.player(c, m);
+    if (st !== 'on' && (op === 'start' || op === 'done') && !(p.W || []).some(x => x.w === b.w) && this.mem.cfg().on) { const r = this.track(op, b, m, now, st); if (r) { if (r[1].v) r[1].v = this.view(c, m, now); return r; } }
     if (op === 'me') return [200, this.view(c, m, now)];
     if (op === 'hide') { p.hid = b.on ? 1 : 0; this.keep(c, p); return [200, this.view(c, m, now)]; }
     const gone = m.end && dayOf(now) > dayOf(Date.parse(m.end + 'T12:00:00Z'));
@@ -94,8 +111,8 @@ export class Season {
     if (op === 'done') {
       const w = String(b.w || '').slice(0, 20), o = p.op, old = (p.W || []).find(x => x.w === w); if (old) return [200, { q: old.q, why: old.why, again: 1, v: this.view(c, m, now) }];
       if (st !== 'on') return [200, { q: 0, why: st }]; if (!o || o.w !== w) return [200, { q: 0, why: 'nostart', v: this.view(c, m, now) }];
-      const sets = range(b.sets, 1, 300, 1), done = range(b.done, 0, sets, 0), sk = range(b.sk, 0, 40, 0), el = Math.min(now - o.s, Math.max(0, N(b.dur)) || 0), place = this.at(b);
-      const why = now - o.s > 6 * 36e5 ? 'late' : el < c.minMin * 6e4 ? 'short' : done < c.minSets ? 'few' : el / done < 4e4 || N(b.fast) > .4 ? 'fast' : place;
+      const sets = range(b.sets, 1, 300, 1), done = range(b.done, 0, sets, 0), sk = range(b.sk, 0, 40, 0), el = Math.min(now - o.s, Math.max(0, N(b.dur)) || 0);
+      const why = this.judge(c, o, b, now); if (!why) this.mem.mark(p.mno, o.s, 1, now);
       const b0 = points(c, p); p.W.push({ w, s: o.s, f: now, min: Math.round(el / 6e4), q: why ? 0 : 1, why, r: Math.round(done / sets * 100) / 100, sk, t: String(b.t || '').slice(0, 40) }); delete p.op;
       const mis = why ? [] : this.grant(c, p, now), L = counted(c, p), x = L.find(y => y.w.w === w); if (x) this.xp(p.mno, 0); this.keep(c, p); const sp = points(c, p);
       return [200, { q: why ? 0 : 1, why, cap: !why && !x ? 1 : 0, add: sp - b0, mis, up: Math.floor(sp / c.lvl) > Math.floor(b0 / c.lvl) ? 1 + Math.floor(sp / c.lvl) : 0, v: this.view(c, m, now) }];
@@ -126,7 +143,7 @@ export class Season {
     if (b.a === 'save') { const o = this.get('season', 'cfg'), n = tidy(b.cfg); if (o && n.no < N(o.no)) return [400, { e: 'old-season' }]; this.set('season', 'cfg', n); this.b = null; c = n; }
     if (!c) return [200, { cfg: null }];
     this.settle(c, now); const P = b.mno && this.get('splay', c.no + '_' + b.mno);
-    if (P && b.a === 'void') { const w = P.W.find(x => x.w === b.w); if (w) { w.v = b.on ? 1 : 0; if (b.on) for (const [k, g] of Object.entries(P.got || {})) if (g[2] === w.f) { delete P.got[k]; P.box = Math.max(0, P.box - g[1]); if (g[0]) this.xp(P.mno, -g[0]); } this.keep(c, P); } }
+    if (P && b.a === 'void') { const w = P.W.find(x => x.w === b.w); if (w) { w.v = b.on ? 1 : 0; if (b.on) for (const [k, g] of Object.entries(P.got || {})) if (g[2] === w.f) { delete P.got[k]; P.box = Math.max(0, P.box - g[1]); if (g[0]) this.xp(P.mno, -g[0]); } this.mem.mark(P.mno, w.s, P.W.some(q => q.q && !q.v && dayOf(q.s) === dayOf(w.s)), now); this.keep(c, P); } }
     if (P && b.a === 'ban') { P.ban = b.on ? 1 : 0; this.keep(c, P); }
     if (P && b.a === 'gift') { P.box += range(b.n, 1, 10, 1); this.keep(c, P); }
     if (b.a === 'give') { const w = this.get('swins', String(b.code)); if (w) { w.st = b.on ? 'given' : 'wait'; w.gat = b.on ? now : 0; this.set('swins', w.code, w); } }
