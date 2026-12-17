@@ -2691,40 +2691,37 @@ function finish(){const a=A(),ex=a.ex.filter(e=>e.sets.length).map(e=>({n:e.n,m:
   const l0=score();D.hist.push(h);const l1=score();h.g=l1.p-l0.p;if(l1.lv>l0.lv)h.up=l1.lv;delete D.act;save();closeWk();page='home';draw();[523,659,784,1047].forEach((f,i)=>beep(f,i*.13,.3));buzz([80,60,80,60,300]);endV(h,1)}
 
 /* ---------- صورة الستوري ---------- */
-let sty='plate',photo=null,blob=null;
+let sty='day',photo=null,blob=null;
 const fit=(c,t,f,z,mw)=>{do{c.font=f.replace('$',z);z-=2}while(c.measureText(t).width>mw&&z>18)};
 function drawLogo(c,x,y,w,f){c.save();c.translate(x,y);c.scale(w/275,w/275);c.fillStyle=f;(LOGO.match(/ d="([^"]+)"/g)||[]).forEach(d=>c.fill(new Path2D(d.slice(4,-1))));c.restore()}
 const IM={},bgI=k=>IM[k]||(IM[k]=new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=IRON[k]}));
 const topSet=e=>e.sets.reduce((a,x)=>x[0]>a[0]||(x[0]===a[0]&&x[1]>a[1])?x:a,[0,0]);
+/* الوزن يتحول لشي يعرفه أي واحد. الأوزان تقريبية وللأقل دائما، حتى الجملة تبقى صادقة */
+const BG=[[100,'f1','ثلاجة'],[200,'f2','ثلاجتين'],[400,'t1','تكتك'],[800,'t2','تكتكين'],[1200,'t3','3 تكاتك'],[1300,'c1','تكسي'],[2600,'c2','تكسيين'],[3900,'c3','3 تكسيات'],[5000,'e1','فيل'],[6300,'ec','فيل وتكسي'],[7600,'ec2','فيل وتكسيين'],[10500,'b1','باص'],[15500,'be','باص وفيل'],[21000,'b2','باصين'],[41000,'p1','طيارة']];
+const bragOf=v=>{const b=BG.filter(x=>v>=x[0]).pop();return !b?null:b[1]==='p1'?{k:'p1',t:cnt(Math.floor(v/41000),'طيارة','طيارتين','طيارات','طيارة')}:{k:b[1],t:b[2]}};
+const allOf=h=>{const L=D.hist.filter(x=>x.at<=h.at);return {v:L.reduce((s,x)=>s+(x.vol||0),0),d:new Set(L.map(x=>dk(x.at))).size}};
+const nextB=v=>{const x=BG.find(q=>q[0]>v);return x&&x[0]-v<=Math.max(250,v*.3)?`زيد ${fm(Math.ceil(x[0]-v))} كيلو المرة الجاية وتصير شايل وزن ${x[2]}`:''};
 /* كل الكلام بين 270 و 1740 حتى ما تغطيه أزرار الانستا */
 async function story(h){await Promise.all(['800 60px Changa','600 40px Alexandria','800 200px Saira'].map(f=>document.fonts.load(f,f.includes('Saira')?'0123':'هلا حسين')));
-  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const c=cv.getContext('2d'),Rt=1000,Lf=80,DIM='#aca7a9',v=h.vol>0;c.fillStyle='#000';c.fillRect(0,0,1080,1920);
-  const tx=(t,x,y,f,col,al,dir)=>{c.font=f;c.fillStyle=col||'#fff';c.textAlign=al||'right';c.direction=dir||'rtl';c.fillText(t,x,y);return c.measureText(t).width};
-  const num=(t,x,y,z,u,col)=>{const w=tx(t,x,y,`800 ${z}px Saira`,col,'right','ltr');if(u)tx(u,x-w-12,y,`600 ${Math.round(z*.3)}px Alexandria`,col);return w};
-  const head=y=>{tx(name()||first(),Rt,y,'600 38px Alexandria',DIM);tx(dk(h.at).split('-').reverse().map(Number).join(' / '),Lf,y,'800 44px Saira',DIM,'left','ltr');fit(c,h.t,'800 $px Changa',104,Rt-Lf);c.fillStyle='#fff';c.textAlign='right';c.direction='rtl';c.fillText(h.t,Rt,y+112)};
-  const foot=y=>{tx('الدزاز جم',Rt,y,'800 36px Changa','#fff');tx('aldazzaz.com',Lf,y,'600 30px Alexandria',DIM,'left','ltr')};
-  const ph=sty==='photo'&&photo;
-  if(sty==='bar'){c.drawImage(await bgI('bar'),0,0,1080,1920);head(300);const L=h.ex.slice(0,h.ex.length>6?5:6);let y=466;
-    L.forEach(e=>{const t=topSet(e),pr=h.prs.some(p=>p[0]===ar(e.n)),cl=pr?'#ff3a42':'#fff';c.fillStyle='rgba(255,255,255,.16)';c.fillRect(Lf,y,Rt-Lf,2);
-     c.font='800 38px Changa';const nm=ar(e.n);fit(c,nm,'800 $px Changa',38,pr?400:560);c.fillStyle=cl;c.textAlign='right';c.direction='rtl';c.fillText(nm,Rt,y+54);const w=c.measureText(nm).width;if(pr)tx('رقم شخصي',Rt-w-22,y+53,'600 26px Alexandria',cl);
-     const s=e.ty==='w'?(t[0]?kg(t[0])+' × '+t[1]:String(t[1])):String(t[1]);const sw=tx(s,Lf,y+59,'800 60px Saira',cl,'left','ltr');if(e.ty!=='w'||!t[0])tx(e.ty==='c'?'دقيقة':e.ty==='t'?'ثانية':t[1]>=3&&t[1]<=10?'عدات':'عدة',Lf+sw+12,y+57,'600 26px Alexandria',cl,'left');y+=78});
-    if(h.ex.length>6)tx('و'+cnt(h.ex.length-5,'تمرين ثاني','تمرينين','تمارين','تمرين'),Rt,y+46,'600 28px Alexandria',DIM);
-    const g=c.createLinearGradient(0,1480,0,1920);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.88)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,1480,1080,440);tx('aldazzaz.com',Lf,1736,'600 30px Alexandria','#fff','left','ltr')}
-  else{if(ph){const k=Math.max(1080/ph.width,1920/ph.height)*(ph.width/ph.height>.75?.72:1),H=Math.max(1200,ph.height*k),q=Math.max(1080/ph.width,H/ph.height);c.drawImage(ph,(1080-ph.width*q)/2,0,ph.width*q,ph.height*q);const g=c.createLinearGradient(0,760,0,1200);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,.9)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,760,1080,1160);drawLogo(c,Rt-150,270,150,'#fff')}
-    else c.drawImage(await bgI('plate'),0,0,1080,1920);
-    head(1180);c.fillStyle='rgba(255,255,255,.2)';c.fillRect(Lf,1340,Rt-Lf,2);
-    const S=v?[['الوزن الكلي',fm(h.vol),'كغ'],['الوقت',String(h.min),'دقيقة'],['الجولات',String(h.ns),'']]:[['الجولات',String(h.ns),''],['الوقت',String(h.min),'دقيقة'],['التمارين',String(h.ex.length),'']];
-    S.forEach((q,i)=>{const x=[Rt,554,222][i];tx(q[0],x,1400,'400 30px Alexandria',DIM);num(q[1],x,1506,118,q[2])});
-    let b=null;h.ex.forEach(e=>{if(e.ty!=='w')return;const t=topSet(e);if(t[0]&&(!b||t[0]>b[1]))b=[ar(e.n),t[0],t[1]]});const pr=h.prs[0];if(pr){const e=h.ex.find(x=>ar(x.n)===pr[0]);b=[pr[0],pr[1],topSet(e)[1]]}
-    if(b){c.fillStyle=pr?R:'#1c1c20';c.fillRect(Lf-24,1550,Rt-Lf+48,112);tx(pr?'رقم شخصي':'أثقل وزن',Rt,1590,'400 26px Alexandria',pr?'#fff':DIM);fit(c,b[0],'800 $px Changa',44,480);c.fillStyle='#fff';c.textAlign='right';c.direction='rtl';c.fillText(b[0],Rt,1641);tx(kg(b[1])+' × '+b[2],Lf,1636,'800 88px Saira','#fff','left','ltr')}
-    foot(1736)}
-  return new Promise((r,j)=>cv.toBlob(b=>b?r(b):j({msg:'blob'}),'image/jpeg',.93))}
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const c=cv.getContext('2d'),DIM='#b5b0b2',ph=sty==='photo'&&photo,al=sty==='all',A0=allOf(h),v=al?A0.v:h.vol,s=score(),rk=Math.min(s.rk,4);let b=bragOf(v);c.fillStyle='#000';c.fillRect(0,0,1080,1920);
+  const tx=(t,x,y,f,col,a,dir)=>{c.font=f;c.fillStyle=col||'#fff';c.textAlign=a||'center';c.direction=dir||'rtl';c.fillText(t,x,y);return c.measureText(t).width};
+  const big=(t,y,z,w)=>{fit(c,t,'800 $px Changa',z,w||960);c.fillStyle='#fff';c.textAlign='center';c.direction='rtl';c.fillText(t,540,y)};
+  let bg=null;if(!ph){try{bg=await bgI(b?'g-'+b.k:'plate')}catch(e){delete IM['g-'+(b&&b.k)];bg=await bgI('plate');b=null}}
+  const K=b?(al?'من بديت لليوم شلت وزن':'اليوم شلت وزن'):A0.d<2?'بديت، واليوم':'ما غبت، وهذا',T=b?b.t:A0.d<2?'أول يوم':'اليوم '+A0.d,Q=b?(al?'منو يكدر ويايا؟':'وإنت شكد تشيل؟'):'وإنت شوكت تبدي؟';
+  const cap=!b?'':al?`كيلو ب${cnt(A0.d,'يوم واحد','يومين','أيام','يوم')} تمرين`.replace('بيوم واحد تمرين','بأول يوم تمرين'):(h.prs||[]).length?'كيلو بتمرين واحد، وكسرت رقمي':'كيلو بتمرين واحد';
+  const band=y=>{c.save();c.fillStyle=R;c.beginPath();c.moveTo(110,y);c.lineTo(1000,y);c.lineTo(970,y+116);c.lineTo(80,y+116);c.fill();c.restore();fit(c,Q,'800 $px Changa',70,800);c.fillStyle='#fff';c.textAlign='center';c.direction='rtl';c.fillText(Q,540,y+81)};
+  const foot=async y=>{let x=1000;try{const m=await bgI('r'+(rk+1));c.drawImage(m,x-104,y-74,104,104);x-=122}catch(e){}fit(c,name()||first(),'800 $px Changa',40,380);c.fillStyle='#fff';c.textAlign='right';c.direction='rtl';c.fillText(name()||first(),x,y-22);tx(`لفل ${s.lv}${rk?'، '+RK[rk][1]:''}`,x,y+20,'600 28px Alexandria',DIM,'right');drawLogo(c,80,y-66,82,'#fff');tx('aldazzaz.com',180,y-2,'600 30px Alexandria','#fff','left','ltr')};
+  if(ph){const q=Math.max(1080/ph.width,1920/ph.height);c.drawImage(ph,(1080-ph.width*q)/2,(1920-ph.height*q)/2,ph.width*q,ph.height*q);const g=c.createLinearGradient(0,820,0,1920);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.78)');g.addColorStop(.7,'rgba(0,0,0,.94)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,820,1080,1100);
+    tx(K,540,1160,'800 58px Changa');big(T,1370,220);if(b){c.font='800 76px Saira';const w1=c.measureText(fm(v)).width;c.font='600 36px Alexandria';const w2=c.measureText(cap).width,x=540+(w1+w2+18)/2;tx(fm(v),x,1490,'800 76px Saira','#fff','right','ltr');tx(cap,x-w1-18,1484,'600 36px Alexandria','#fff','right')}band(1530)}
+  else{const y0=b?20:0;c.drawImage(bg,0,y0,1080,1920);if(!b){const g=c.createLinearGradient(0,900,0,1300);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,900,1080,1020);tx(K,540,1180,'800 62px Changa');big(T,1400,250)}
+    else{tx(K,540,312,'800 60px Changa');big(T,556,216);tx(fm(v),540,1432,'800 128px Saira','#fff','center','ltr');tx(cap,540,1488,'600 34px Alexandria','#fff')}band(1530)}
+  await foot(1736);return new Promise((r,j)=>cv.toBlob(b=>b?r(b):j({msg:'blob'}),'image/jpeg',.93))}
 async function endV(h,fresh){let o=$('#end');if(!o){o=document.createElement('div');o.id='end';o.className='ov';document.body.appendChild(o)}document.body.style.overflow='hidden';o.dataset.id=h.id;
   const li=h.ex.map(e=>{const b=e.sets.reduce((a,s)=>s[0]>a[0]||(s[0]===a[0]&&s[1]>a[1])?s:a,[0,0]);return `<div class="li"><div class="f"><div class="d" style="font-size:14.5px">${esc(ar(e.n))}</div><small>${cnt(e.sets.length,'جولة وحدة','جولتين','جولات','جولة')}</small></div>${n(e.ty!=='w'?b[1]+(e.ty==='c'?'':''):b[0]?kg(b[0])+' × '+b[1]:'× '+b[1],22)}</div>`}).join('');
   o.innerHTML=`<div class="in"><div class="row bt"><h1>${fresh?'عاشت إيدك '+esc(first()):esc(h.t)}</h1><button class="ib" data-a="eclose" aria-label="سد">${ic('x',26)}</button></div>${fresh?`<div class="rk" style="margin:8px 0 14px">${img('r'+(score().rk+1),'width:78px;height:78px')}<div style="flex:1"><h2>${h.up?'صعدت لفل '+n(h.up,32):`${n((h.g>=0?'+':'')+h.g,32)} نقطة`}</h2><div class="m" style="font-size:12.5px">${h.up?gWhy(h):gWhy(h)}</div></div></div>`:`<p class="m" style="margin-bottom:14px">${ago(h.at)}</p>`}
   <img class="st" id="si" alt="صورة الستوري" style="aspect-ratio:9/16;max-width:min(100%,46dvh);margin:0 auto">
-  <div class="pk">${[['plate','القرص'],['bar','سجل التمرين'],['photo','ويه صورتي']].map(x=>`<button data-a="sty" data-k="${x[0]}" class="${sty===x[0]?'a':''}">${x[1]}</button>`).join('')}</div><input type="file" id="pf" accept="image/*" hidden>
-  <button class="btn" data-a="share" id="sb" style="margin-top:12px;min-height:62px;font-size:19px" disabled>${ic('share',24)}انشرها ستوري</button><button class="btn k" data-a="dl" style="margin-top:10px">نزل الصورة</button>
+  <div class="pk">${[['day','وزن اليوم'],['all','من بديت'],['photo','ويه صورتي']].map(x=>`<button data-a="sty" data-k="${x[0]}" class="${sty===x[0]?'a':''}">${x[1]}</button>`).join('')}</div><input type="file" id="pf" accept="image/*" hidden>
+  <button class="btn" data-a="share" id="sb" style="margin-top:12px;min-height:62px;font-size:19px" disabled>${ic('share',24)}خليهم يشوفون</button>${nextB(h.vol)?`<p class="m" style="text-align:center;font-size:12.5px;margin-top:10px">${nextB(h.vol)}</p>`:''}<button class="btn k" data-a="dl" style="margin-top:10px">نزل الصورة</button>
   <h3 style="margin:24px 0 6px">شنو سويت</h3>${li}${(h.sk||[]).map(x=>`<div class="li"><div class="f"><div class="d" style="font-size:14.5px;color:var(--dim)">${esc(ar(x))}</div><small>تخطيته</small></div><b class="mn">${n('-'+PT.skip,22)}</b></div>`).join('')}</div>`;o.scrollTop=0;await paint(h)}
 const curH=()=>D.hist.find(h=>h.id===($('#end')||{dataset:{}}).dataset.id);
 let pn=0;async function paint(h){const b=$('#sb'),me=++pn;if(b)b.disabled=true;document.querySelectorAll('.pk button').forEach(x=>x.classList.toggle('a',x.dataset.k===sty));try{const nb=await story(h);if(me!==pn)return;blob=nb;const i=$('#si');if(i){if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(blob)}if($('#sb'))$('#sb').disabled=false}catch(e){console.error(e);toast('ما كدرت أجهز الصورة، جرب شكل ثاني')}}
