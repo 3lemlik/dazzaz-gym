@@ -1,0 +1,12 @@
+{
+  "name": "dazzaz-db",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "durable_objects": { "bindings": [{ "name": "DB", "class_name": "ShopDB" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ShopDB"] }],
+  "vars": {
+    "PROJECT": "dazzaz-gym",
+    "ORIGINS": "https://aldazzaz.com,https://www.aldazzaz.com,https://3lemlik.github.io",
+    "STAFF": "SFOckyjKrAelSh1TW7jcHrjixPC2"
+  }
+}
