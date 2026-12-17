@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="82">
+<meta name="dz-build" content="84">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2000,6 +2000,7 @@ body.intro-on{overflow:hidden}
 /* Captain Dozy */
 .dzb{position:fixed;z-index:46;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));direction:rtl;pointer-events:none;transition:bottom .25s}
 .dzb>*{pointer-events:auto}
+.dzb.in-app .dzb-btn{display:none}
 @media (max-width:860px){.dzb.lift{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .dzb-btn{position:relative;width:64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1c1c24,#060609 70%);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 2px rgba(237,28,36,.65),0 0 26px rgba(237,28,36,.45);transform:translateY(130%) scale(.6);opacity:0;transition:transform .55s cubic-bezier(.2,1.5,.4,1),opacity .3s}
 .dzb.show .dzb-btn{transform:none;opacity:1}
@@ -3827,7 +3828,10 @@ function speak(text,done){
     speechSynthesis.cancel();root.classList.add('talking');speechSynthesis.speak(u)}catch(e){done&&done()}
 }
 function toggleSpeak(){speakOn=!speakOn;try{localStorage.setItem('dzb-speak',speakOn?'1':'0')}catch(e){}const b=$('#dzbSpk');b.setAttribute('aria-pressed',String(speakOn));b.title=speakOn?'كابتن دوزي يحچي بصوته':'الصوت مطفّى';if(!speakOn)try{speechSynthesis.cancel()}catch(e){}}
-let open=false,busy=false,root=null,stageT=[],idleT=0;
+let open=false,busy=false,root=null,stageT=[],idleT=0,MISS=0;
+/* من ينفتح المتجر داخل تطبيق المشتركين، الدائرة تكون بالتطبيق ودوزي واحد بالاثنين */
+const appHost=()=>{try{return window.top!==window&&window.top.dzClub||null}catch(e){return null}};
+function miss(k){MISS=k;const a=appHost();if(a)a.unread(k)}
 const RM=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function mount(){
   if(root)return;
@@ -3876,7 +3880,7 @@ function mount(){
   {const ck=()=>{const c=$('#dzbClock');if(c)c.textContent=hhmm()+' • UTC+3'};ck();setInterval(ck,30000)}
   setMode(0);loadChat();try{$('#dzbMsgs').style.setProperty('--dzpat',chatPattern())}catch(e){}
   $('#dzbChips').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.dataset.mic){listen();return}ask(b.textContent)};
-  $('#dzbMsgs').onclick=e=>{const a=e.target.closest('[data-dz]');if(!a)return;const id=a.dataset.id;if(a.dataset.dz==='add'){add(id);a.textContent='انضاف ✓';a.disabled=true;setTimeout(()=>{a.textContent='+ للسلة';a.disabled=false},1600)}else if(a.dataset.dz==='view'){closePanel();openView(id)}};
+  $('#dzbMsgs').onclick=e=>{const a=e.target.closest('[data-dz]');if(!a)return;const id=a.dataset.id;if(a.dataset.dz==='add'){add(id);a.textContent='انضاف ✓';a.disabled=true;setTimeout(()=>{a.textContent='+ للسلة';a.disabled=false},1600)}else if(a.dataset.dz==='view'){const A=appHost();if(A)A.shop();closePanel();openView(id)}};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closePanel()});
   sync();
 }
@@ -3955,7 +3959,7 @@ function chips(list){$('#dzbChips').innerHTML=(list||[]).map(c=>`<button type="b
 function say(r){
   busy=true;chips([]);
   const t=push('bot','<span class="dzb-typing"><i></i><i></i><i></i></span>');
-  setTimeout(()=>{t.classList.remove('typing');t.classList.remove('in');void t.offsetWidth;t.classList.add('in');t.querySelector('.dzb-t').innerHTML=md(r.t)+(r.wa&&r.wa.href?`<a class="dzb-wa" href="${esc(r.wa.href)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>راسل ${esc(r.wa.n)} على واتساب</a>`:'')+(r.cards&&r.cards.length?`<div class="dzb-cards">${r.cards.map((p,i)=>i<3?card(p):card(p).replace('class="dzb-card"','class="dzb-card more"')).join('')}${r.cards.length>3?`<button type="button" class="dzb-morec" data-n="${r.cards.length-3}">عرض ${r.cards.length-3} منتجات ثانية ⌄</button>`:''}</div>`:'');setMode(0);sfx('receive');document.querySelectorAll('#dzbMsgs .me .tk:not(.seen)').forEach(x=>x.classList.add('seen'));saveChat();chips(r.chips);busy=false;requestAnimationFrame(()=>revealBot(t));speak(r.t,()=>{if(voiceMode&&FLOW&&SR&&open)setTimeout(()=>{if(!listening&&open)listen()},350)})},r.fast?120:Math.min(1300,450+r.t.length*4));
+  setTimeout(()=>{if(!open)miss(MISS+1);t.classList.remove('typing');t.classList.remove('in');void t.offsetWidth;t.classList.add('in');t.querySelector('.dzb-t').innerHTML=md(r.t)+(r.wa&&r.wa.href?`<a class="dzb-wa" href="${esc(r.wa.href)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>راسل ${esc(r.wa.n)} على واتساب</a>`:'')+(r.cards&&r.cards.length?`<div class="dzb-cards">${r.cards.map((p,i)=>i<3?card(p):card(p).replace('class="dzb-card"','class="dzb-card more"')).join('')}${r.cards.length>3?`<button type="button" class="dzb-morec" data-n="${r.cards.length-3}">عرض ${r.cards.length-3} منتجات ثانية ⌄</button>`:''}</div>`:'');setMode(0);sfx('receive');document.querySelectorAll('#dzbMsgs .me .tk:not(.seen)').forEach(x=>x.classList.add('seen'));saveChat();chips(r.chips);busy=false;requestAnimationFrame(()=>revealBot(t));speak(r.t,()=>{if(voiceMode&&FLOW&&SR&&open)setTimeout(()=>{if(!listening&&open)listen()},350)})},r.fast?120:Math.min(1300,450+r.t.length*4));
 }
 function ask(v){sfx('send');const qt=REPLY;REPLY=null;if($('#dzbReply'))$('#dzbReply').hidden=true;const mm=push('me',esc(v).replace(/\n/g,'<br>'),{quote:qt});if(qt)mm.dataset.q=JSON.stringify(qt);if(qt)v=v;let r;try{r=reply(v)}catch(e){r={t:'صار خلل بسيط، جرّب تسأل بطريقة ثانية.'}}HIST.push({r:'u',t:(qt?`(رداً على: «${qt.t.slice(0,100)}») `:'')+String(v).slice(0,600)});if(HIST.length>30)HIST=HIST.slice(-30);if(r&&r.ai){aiReply(v,r.fb);return}if(r&&!r.wa&&fitTopic(AR(v),r))r=coachTail(r);HIST.push({r:'m',t:plain(r.t)});say(r)}
 /* choreography */
@@ -3992,10 +3996,10 @@ function flyHome(cb){
   setTimeout(()=>{st.hidden=true;st.classList.remove('fly-home');svg.classList.remove('jeton');root.classList.remove('staging');root.classList.add('show','pop');setTimeout(()=>root.classList.remove('pop'),600);idleMini();cb&&cb()},850);
 }
 function idleMini(){clearInterval(idleT);idleT=setInterval(()=>{const m=root&&root.querySelector('.dzr.mini');if(!m||open||document.hidden)return;const k=['flex','wave','curl'][Math.floor(Math.random()*3)];setPose(m,k);setTimeout(()=>setPose(m,''),k==='curl'?2900:1800)},9000)}
-function openPanel(after){mount();const go=()=>{open=true;sfx('open');$('#dzbPanel').hidden=false;root.classList.add('open');if(!$('#dzbMsgs').children.length)say(HI());setTimeout(()=>{if(typeof after==='function')after();else if(window.matchMedia('(min-width:700px)').matches)$('#dzbQ').focus()},250)};try{sessionStorage.setItem('dzb-seen','1')}catch(e){}
+function openPanel(after){mount();const go=()=>{open=true;miss(0);sfx('open');$('#dzbPanel').hidden=false;root.classList.add('open');if(!$('#dzbMsgs').children.length)say(HI());setTimeout(()=>{if(typeof after==='function')after();else if(window.matchMedia('(min-width:700px)').matches)$('#dzbQ').focus()},250)};try{sessionStorage.setItem('dzb-seen','1')}catch(e){}
   if(!$('#dzrStage').hidden)flyHome(go);else go()}
-function closePanel(){if(!root)return;if(open)sfx('close');open=false;try{rec&&rec.stop();speechSynthesis.cancel()}catch(e){}$('#dzbPanel').hidden=true;root.classList.remove('open')}
-function start(){const go=()=>{if(document.getElementById('intro')){setTimeout(go,400);return}setTimeout(greet,500)};go()}
+function closePanel(){if(!root)return;if(open)sfx('close');open=false;try{rec&&rec.stop();speechSynthesis.cancel()}catch(e){}$('#dzbPanel').hidden=true;root.classList.remove('open');const A=appHost();if(A)A.closed()}
+function start(){const A=appHost();if(A){mount();root.classList.add('in-app');A.ready({open:()=>openPanel(),close:closePanel});return}const go=()=>{if(document.getElementById('intro')){setTimeout(go,400);return}setTimeout(greet,500)};go()}
 return {start,sync,reply};
 })();
 
@@ -5942,6 +5946,15 @@ service cloud.firestore {
         && request.resource.data.customer is string
         && request.resource.data.customer.size() <= 80;
     }
+    match /members/{id} {
+      allow get: if true;
+    }
+    match /mlog/{id} {
+      allow get: if true;
+      allow create, update: if request.resource.data.d is string
+        && request.resource.data.d.size() < 600000
+        && exists(/databases/$(database)/documents/members/$(id));
+    }
     match /{coll}/{doc} {
       allow read, write: if request.auth != null;
     }
@@ -7041,6 +7054,7 @@ function coClientView(c){const ps=coProgs(c.id);const st=(l,v)=>`<div class="co-
    ${head(esc(c.name),[c.phone?`📞 <span dir="ltr">${esc(c.phone)}</span>`:'',c.startDate?'بدأ '+fmtDate(c.startDate):''].filter(Boolean).join(' • '),`<button class="btn" data-co="c-edit" data-id="${esc(c.id)}">${I.edit} تعديل البيانات</button><button class="btn primary" data-co="p-new" data-id="${esc(c.id)}">+ برنامج جديد</button>`)}
    <div class="panel co-prof"><div class="co-stats">${st('العمر',coAge(c))}${st('الطول',c.height?c.height+' سم':'—')}${st('الوزن',c.weight?c.weight+' كغ':'—')}${st('BMI',bmi||'—')}${st('الهدف',esc(c.goal||'—'))}${st('المستوى',esc(c.level||'—'))}${st('الجنس',esc(c.gender||'—'))}${st('النشاط',esc((CO_ACT.find(a=>a[0]===c.activity)||['','—'])[1].split(' ')[0]))}</div>
     ${c.injuries?`<div class="co-warn">⚠️ إصابات / حالات صحية: ${esc(c.injuries)}</div>`:''}${c.notes?`<p class="co-note">${esc(c.notes)}</p>`:''}</div>
+   ${mbPanel(c)}
    <div class="panel"><h3>البرامج <span>${ps.length}</span></h3>
     ${ps.length?`<div class="co-plist">${ps.map(p=>`<div class="co-p${p.status==='old'?' old':''}"><div class="co-pi"><b>${esc(p.title||'برنامج')}</b><small><b class="co-kl">${coKLbl(p)}</b>${hasW(p)?' • '+(p.w&&p.w.days||[]).length+' أيام تمرين':''}${hasF(p)?' • '+(p.f&&p.f.meals||[]).length+' وجبات':''}${p.weeks?' • '+p.weeks+' أسابيع':''} • ${p.startDate?fmtDate(p.startDate):''}</small><small>آخر تعديل ${relTime(N(p.updatedAt||p.createdAt))}${p.status==='old'?' • منتهي':' • <b class="co-on">فعّال</b>'}</small>${p.status==='old'?'':coDeliv(c,p)}</div>
       <div class="co-pa"><button class="btn sm primary" data-co="p-open" data-id="${esc(p.id)}">فتح وتعديل</button>${p.ready&&p.status!=='old'&&coPhone(c.phone)?`<a class="btn sm wa" href="${esc(coWaLink(c,p))}" target="_blank" rel="noopener">💬 واتساب</a>`:''}${hasW(p)?`<button class="btn sm" data-co="p-pdf" data-k="w" data-id="${esc(p.id)}">📄 تمارين</button>`:''}${hasF(p)?`<button class="btn sm" data-co="p-pdf" data-k="f" data-id="${esc(p.id)}">📄 تغذية</button>`:''}<button class="btn sm ghost" data-co="p-dup" data-id="${esc(p.id)}">نسخة جديدة</button><button class="btn sm ghost" data-co="p-old" data-id="${esc(p.id)}">${p.status==='old'?'تفعيل':'إنهاء'}</button><button class="icon-btn del" data-co="p-del" data-id="${esc(p.id)}" aria-label="حذف">${I.trash}</button></div></div>`).join('')}</div>`
@@ -7095,6 +7109,7 @@ function coClientSheet(c){const isNew=!c;c=c||{gender:'ذكر',activity:'mid',st
     ${fld('coGoal','الهدف',sel('coGoal',c.goal||CO_GOALS[0],CO_GOALS))}
     ${fld('coLvl','المستوى',sel('coLvl',c.level||CO_LEVELS[0],CO_LEVELS))}
     ${fld('coStart','تاريخ الاشتراك',inp('coStart','date',c.startDate||todayStr()))}
+    ${fld('coEnd','ينتهي الاشتراك',inp('coEnd','date',c.endDate||''),'full','يطلع للاعب ببطاقته كم يوم باقيله')}
     ${fld('coInj','إصابات أو حالات صحية',inp('coInj','text',c.injuries||'','placeholder="مثلاً: ألم بالركبة اليسرى، ضغط…"'),'full')}
     ${fld('coNotes','ملاحظات',inp('coNotes','text',c.notes||''),'full')}
     <div id="coErr" class="err" hidden></div></form>
@@ -7102,7 +7117,7 @@ function coClientSheet(c){const isNew=!c;c=c||{gender:'ذكر',activity:'mid',st
     s.querySelector('#coCancel').onclick=closeSheet;
     s.querySelector('#coSave').onclick=async()=>{const v=id=>s.querySelector('#'+id).value.trim();const name=v('coName');
       if(!name){const e=s.querySelector('#coErr');e.hidden=false;e.textContent='اكتب اسم اللاعب.';return}
-      const data=Object.assign({},isNew?{createdAt:Date.now(),coachId:CUR.id,coachName:CUR.name}:c,{name,phone:v('coPhone'),gender:v('coGender'),age:v('coAge'),height:v('coH'),weight:v('coW'),activity:v('coAct'),goal:v('coGoal'),level:v('coLvl'),startDate:v('coStart'),injuries:v('coInj'),notes:v('coNotes')});delete data.id;
+      const data=Object.assign({},isNew?{createdAt:Date.now(),coachId:CUR.id,coachName:CUR.name}:c,{name,phone:v('coPhone'),gender:v('coGender'),age:v('coAge'),height:v('coH'),weight:v('coW'),activity:v('coAct'),goal:v('coGoal'),level:v('coLvl'),startDate:v('coStart'),endDate:v('coEnd'),injuries:v('coInj'),notes:v('coNotes')});delete data.id;
       s.querySelector('#coSave').disabled=true;
       try{const id=await coPut('clients',isNew?null:c.id,data);closeSheet();ui.co.cid=id;render();setTimeout(()=>coPub(id),300);toast(isNew?'انضاف اللاعب ✅':'انحفظت البيانات')}catch(e){s.querySelector('#coSave').disabled=false;dbErr(e)}}})}
 async function ntPost(){const t=($('#ntT')||{}).value||'',bd=($('#ntB')||{}).value||'';if(!t.trim())return toast('اكتب عنوان التبليغ','bad');
@@ -7133,7 +7148,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!
    case 'c-new':return coClientSheet();
    case 'c-open':ui.co.cid=id;ui.co.pid='';render();return window.scrollTo({top:0});
    case 'c-edit':return coClientSheet(coClient(id));
-   case 'c-del':{const c=coClient(id);return confirmSheet('حذف اللاعب',`راح ينحذف "${esc(c.name)}" وكل برامجه (${coProgs(id).length}).`,'احذف',async()=>{for(const p of coProgs(id))await coDel('programs',p.id);if(c.pk){try{await coDel('cpub',c.pk)}catch(e){}}await coDel('clients',id);ui.co.cid='';render()})}
+   case 'm-on':return mbOn(id);
+   case 'm-new':return confirmSheet('تغيير الرمز','الرمز القديم يوكف، واللاعب لازم يدخل بالرمز الجديد. تمارينه تبقى محفوظة.','غير الرمز',()=>mbOn(id,true));
+   case 'c-del':{const c=coClient(id);return confirmSheet('حذف اللاعب',`راح ينحذف "${esc(c.name)}" وكل برامجه (${coProgs(id).length}).`,'احذف',async()=>{for(const p of coProgs(id))await coDel('programs',p.id);if(c.pk){try{await coDel('cpub',c.pk)}catch(e){}}for(const x of [c.mk,c.mvid])if(x)try{await coDel('members',x)}catch(e){}if(c.mk&&mode==='db')try{await coDel('mlog',c.mk)}catch(e){}await coDel('clients',id);ui.co.cid='';render()})}
    case 'back':ui.co.cid='';render();return window.scrollTo({top:0});
    case 'p-new':return coPick();
    case 'p-create':return coCreate(id,b.dataset.kind||'both');
@@ -7447,7 +7464,27 @@ async function coPub(cid){try{const c=coClient(cid);if(!c)return;const key=await
   if(!key)return;const p=coLatest(cid);const old=(S.cpub||[]).find(x=>x.id===key)||{};
   const cur=p?{pid:p.id,title:p.title||'برنامج',ready:!!p.ready,coach:p.coachName||'',at:N(p.updatedAt||p.createdAt)}:null;
   if(cur&&p.ready){cur.p={kind:coK(p),title:p.title||'',startDate:p.startDate||'',weeks:p.weeks||'',coachName:p.coachName||'',notes:p.notes||'',w:p.w,f:p.f};cur.c={name:c.name,age:c.age||'',height:c.height||'',weight:c.weight||'',goal:c.goal||'',level:c.level||'',gender:c.gender||'',injuries:c.injuries||''}}
-  await coWrite('cpub',key,{name:c.name,cur,got:old.got||{},upd:Date.now()})}catch(e){console.warn('cpub',e)}}
+  await coWrite('cpub',key,{name:c.name,cur,got:old.got||{},upd:Date.now()})}catch(e){console.warn('cpub',e)}finally{await mbPub(cid).catch(e=>console.warn('members',e))}}
+/* --- تطبيق اللاعب (club.html): رمز لكل مشترك، وبطاقة ورقمها، والكورس الجاهز --- */
+const mbRnd=(n,a)=>{const b=crypto.getRandomValues(new Uint8Array(n));return [...b].map(x=>a[x%a.length]).join('')};
+async function mbKey(ph,code){const d=coPhone(ph);if(!d||!code)return '';const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dzm|'+d+'|'+code));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)}
+async function mbPub(cid,over){const c=Object.assign({},coClient(cid),over||{});if(!c.mc)return;const mk=await mbKey(c.phone,c.mc),old=c.mk;
+  if(old&&old!==mk){try{const l=mode==='db'?await db.collection('mlog').doc(old).get():null;if(l&&l.exists&&mk)await db.collection('mlog').doc(mk).set(l.data());await coDel('members',old);if(mode==='db')await coDel('mlog',old)}catch(e){console.warn('mlog',e)}}
+  if(over||old!==mk){c.mk=mk;const n=Object.assign({},c);delete n.id;await coPut('clients',cid,n)}
+  if(!mk)return;const p=coLatest(cid),base={name:c.name||'',no:c.mno||0,end:c.endDate||''};let cur=null;
+  if(p){cur={pid:p.id,title:p.title||'',ready:!!p.ready};if(p.ready)cur.p={kind:coK(p),title:p.title||'',coachName:p.coachName||'',w:p.w||{days:[]},f:p.f||{}}}
+  const ci={age:c.age||'',height:c.height||'',weight:c.weight||'',goal:c.goal||'',gender:c.gender||'',activity:c.activity||'mid'};
+  if(cur)cur.c=ci;else cur={ready:false,none:1,c:ci};
+  await coWrite('members',mk,JSON.parse(JSON.stringify(Object.assign({},base,{vid:c.mvid||'',cur,upd:Date.now()}))));
+  if(c.mvid)await coWrite('members',c.mvid,Object.assign({card:true,upd:Date.now()},base))}
+async function mbOn(cid,fresh){const c=coClient(cid);if(!c)return;if(!coPhone(c.phone))return toast('ضيف رقم موبايل اللاعب أول','bad');
+  const no=c.mno||Math.max(0,...(S.clients||[]).map(x=>N(x.mno)))+1;
+  try{await mbPub(cid,{mc:mbRnd(6,'ABCDEFGHJKMNPQRSTUVWXYZ23456789'),mno:no,mvid:c.mvid||mbRnd(20,'abcdefghijkmnpqrstuvwxyz23456789')});render();toast(fresh?'تغير الرمز، والقديم ما يشتغل بعد':'تفعل التطبيق للاعب')}catch(e){dbErr(e)}}
+function mbPanel(c){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'club',ph=coPhone(c.phone);
+  const t=`هلا ${c.name} 💪\nهذا تطبيقك الخاص من الدزاز جم، بي تمرينك جولة بجولة وعضلاتك وأكلك.\n\nافتحه من هنا:\n${u}#k=${ph}.${c.mc||''}\n\nوإذا طلب منك رمز: ${c.mc||''}\nلا تنطي الرمز لأحد.`;
+  return `<div class="panel"><h3>تطبيق اللاعب</h3>${c.mc?`<div class="co-stats"><div class="co-st"><span>رقم العضوية</span><b>${String(c.mno||0).padStart(4,'0')}</b></div><div class="co-st"><span>رمز الدخول</span><b dir="ltr" style="user-select:all;letter-spacing:2px">${esc(c.mc)}</b></div><div class="co-st"><span>ينتهي الاشتراك</span><b>${c.endDate?fmtDate(c.endDate):'ما محدد'}</b></div></div>
+   <div class="co-pa" style="margin-top:12px">${ph?`<a class="btn wa" href="${esc(`https://wa.me/964${ph}?text=${encodeURIComponent(t)}`)}" target="_blank" rel="noopener">إرسال للاعب بالواتساب</a>`:''}<button class="btn ghost" data-co="m-new" data-id="${esc(c.id)}">غير الرمز</button></div>`
+   :`<p class="sub">فعله حتى يوصل للاعب رمزه الخاص، ويتمرن ويه التطبيق ويشوف أيام اشتراكه.</p><button class="btn primary" data-co="m-on" data-id="${esc(c.id)}">تفعيل التطبيق</button>`}</div>`}
 function coWaLink(c,p){const d=coPhone(c.phone);if(!d)return '';const url=location.origin+location.pathname+'#course';
   const t=`هلا ${c.name} 💪\n${coK(p)==='f'?'برنامجك الغذائي':coK(p)==='w'?'برنامجك التدريبي':'كورسك'} من الدزاز جم جاهز: «${p.title||'البرنامج'}» ${coK(p)==='f'?'🥗':'🏋️'}\n\nحمّله من هنا 👇\n${url}\n\nبالمتجر اضغط «كورسي» واكتب اسمك ورقم موبايلك.\nبالتوفيق يا بطل 🔥`;
   return `https://wa.me/964${d}?text=${encodeURIComponent(t)}`}
