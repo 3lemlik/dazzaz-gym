@@ -3,6 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-06-01",
   "durable_objects": { "bindings": [{ "name": "DB", "class_name": "ShopDB" }] },
+  "triggers": { "crons": ["45 23 * * *"] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ShopDB"] }],
   "vars": {
     "PROJECT": "dazzaz-gym",

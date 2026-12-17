@@ -51,7 +51,7 @@ export class Season {
   save(c) { this.set('season', 'bd_' + c.no, { key: this.b.key, m: [...this.b.m.values()] }); }
   mark(c, p) {
     const L = counted(c, p), q = (p.W || []).filter(w => w.q && !w.v), z = q.length ? dayOf(q.at(-1).s) : 0;
-    this.b.m.set(p.mno, { o: p.op ? p.op.s : 0, z, W: q.filter(w => dayOf(w.s) === z).map(w => [w.w, w.f, w.r, w.sk]), mno: p.mno, nm: p.nm, hid: p.hid, ban: p.ban, sp: points(c, p), sk: (p.W || []).reduce((a, w) => a + (w.v ? 0 : w.sk), 0), t: L.length ? L.at(-1).w.f : 0, n: L.length });
+    this.b.m.set(p.mno, { o: p.op ? p.op.s : 0, z, mno: p.mno, nm: p.nm, hid: p.hid, ban: p.ban, sp: points(c, p), sk: (p.W || []).reduce((a, w) => a + (w.v ? 0 : w.sk), 0), t: L.length ? L.at(-1).w.f : 0, n: L.length });
   }
   keep(c, p) { p.upd = Date.now(); this.set('splay', c.no + '_' + p.mno, p); this.board(c); this.mark(c, p); this.save(c); }
   state(c, now) { const d = dayOf(now) - S0(c); return !c.on ? 'off' : d < 0 ? 'soon' : d >= c.days ? 'end' : 'on'; }
@@ -134,20 +134,25 @@ export class Season {
     }
     return [404, { e: 'not-found' }];
   }
+  /* the order shown on the wall changes once a night, at 2:45 in Baghdad, before the free plan starts a new day at 3:00 */
+  night(c, now) {
+    const id = Math.floor((now + TZ - 99e5) / DAY), k = 'bt_' + c.no, o = this.get('season', k); if (o && o.id === id) return o;
+    const s = { id, top: this.board(c).slice(0, 20).map(x => [x.mno, x.sp]) }; this.set('season', k, s); return s;
+  }
+  tick(now) { const c = this.cfg(); if (c && c.on) { this.settle(c, now); this.night(c, now); } }
   /* the screen on the gym wall: opens with its own code, shows what players already see */
   tv(c, b, now) {
     const t = this.get('season', 'tv'); if (!t || String(b.s || '').toUpperCase() !== t.code) return [403, { e: 'permission-denied' }];
     const o = { msg: t.msg || '', hid: t.hid || [], at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
-    this.settle(c, now); const B = this.board(c), d = dayOf(now) - S0(c), st = this.state(c, now), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = [...this.b.m.values()].filter(p => !p.ban);
-    const here = P.filter(p => p.o && now - p.o < 3 * 36e5), did = P.filter(p => p.z === today && p.W.length);
+    this.settle(c, now); const st = this.state(c, now), live = this.board(c), B = st === 'end' ? live : this.night(c, now).top.map(([n, sp]) => ({ ...this.b.m.get(n), sp })).filter(x => x.mno && !x.ban), d = dayOf(now) - S0(c), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = [...this.b.m.values()].filter(p => !p.ban);
+    const here = P.filter(p => p.o && now - p.o < 3 * 36e5), did = P.filter(p => p.z === today);
     return [200, { ...o, st, name: c.name, no: c.no, from: c.st, days: c.days, day: d, prizes: c.prizes, top: B.slice(0, 10).map((x, i) => ({ r: i + 1, id: x.mno, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl) })), all: B.length,
       now: here.sort((x, y) => y.o - x.o).slice(0, 12).map(p => ({ id: p.mno, nm: nm(p), m: Math.floor((now - p.o) / 6e4) })), here: here.length, today: new Set([...here, ...did].map(p => p.mno)).size,
-      last: did.flatMap(p => p.W.map(([w, f, r, sk]) => ({ k: p.mno + '_' + w, nm: nm(p), at: f, r, sk }))).sort((x, y) => y.at - x.at).slice(0, 8),
       mis: c.mis.filter(m => m.on && m.sc !== 'd').slice(0, 6).map(m => ({ sc: m.sc, k: m.k, n: m.n, m: m.m, pt: m.pt, box: m.box })),
       wins: this.db.late('swins', 25).map(x => JSON.parse(x)).filter(w => w.no === c.no && w.src === 'box').slice(0, 6).map(w => { const p = this.b.m.get(w.mno) || w; return { nm: nm({ ...w, hid: p.hid }), what: w.what, at: w.at }; }) }];
   }
   admin(c, b, now) {
-    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'shop', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = [...A, 'ev'].filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
+    if (b.a === 'tv') { const t = this.get('season', 'tv') || { code: '', msg: '' }; if (!t.code || b.fresh) t.code = code(); if (typeof b.msg === 'string') t.msg = b.msg.slice(0, 160); if (Array.isArray(b.hid)) { const A = ['soon', 'shop', 'board', 'now', 'prizes', 'mis', 'wins', 'msg', 'app'], h = A.filter(k => b.hid.includes(k)); if (A.every(k => h.includes(k))) return [400, { e: 'no-scene' }]; t.hid = h; } this.set('season', 'tv', t); return [200, { tv: t }]; }
     if (b.a === 'save') { const o = this.get('season', 'cfg'), n = tidy(b.cfg); if (o && n.no < N(o.no)) return [400, { e: 'old-season' }]; this.set('season', 'cfg', n); this.b = null; c = n; }
     if (!c) return [200, { cfg: null }];
     this.settle(c, now); const P = b.mno && this.get('splay', c.no + '_' + b.mno);

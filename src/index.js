@@ -87,6 +87,7 @@ export class ShopDB extends DurableObject {
   }
   async fetch(q) {
     const u = new URL(q.url), [, op, c, id0] = u.pathname.split('/'), M = q.method;
+    if (op === 'tick') { this.season.tick(Date.now()); return J({ ok: 1 }); }
     this.meter();
     if (op === 'live') {
       if (q.headers.get('Upgrade') !== 'websocket') return J({ e: 'ws' }, 426);
@@ -142,11 +143,12 @@ export class ShopDB extends DurableObject {
 }
 
 export default {
+  async scheduled(e, env) { await env.DB.get(env.DB.idFromName('main')).fetch('https://db/tick'); },
   async fetch(q, env) {
     const o = q.headers.get('origin') || '', ok = String(env.ORIGINS).split(',').includes(o);
     const cors = r => { if (r.status === 101) return r; const x = new Response(r.body, r); if (ok) { x.headers.set('access-control-allow-origin', o); x.headers.set('vary', 'origin') } x.headers.set('cache-control', 'no-store'); return x; };
     if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400', vary: 'origin' } : {} });
-    if (o && !ok) return J({ e: 'origin' }, 403);
+    if (o && !ok) return J({ e: 'origin' }, 403); if (new URL(q.url).pathname.startsWith('/tick')) return cors(J({ e: 'not-found' }, 404));
     return cors(await env.DB.get(env.DB.idFromName('main')).fetch(q));
   }
 };
