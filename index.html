@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="89">
+<meta name="dz-build" content="90">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4668,6 +4668,7 @@ document.addEventListener('click',e=>{
     'ad-new':()=>{if(isAdmin())adSheet()},
     'tx-edit':()=>{if(isAdmin())txSheet()},
     'st-theme':()=>setStoreTheme(id),
+    'gl-here':glHere,'gl-save':glSave,'gl-on':glOn,
     'cm-go':()=>{if(isAdmin())cmMove()},
     'bk-save':()=>{if(isAdmin())bkDownload()},
     'fb-setup':()=>{if(isAdmin())fbSetupSheet()},
@@ -7213,6 +7214,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!
    case 'c-open':ui.co.cid=id;ui.co.pid='';render();return window.scrollTo({top:0});
    case 'c-edit':return coClientSheet(coClient(id));
    case 'm-on':return mbOn(id);
+   case 'm-ref':{const c=coClient(id);if(c)delete MBS[c.mk];return render()}
    case 'm-new':return confirmSheet('تغيير الرمز','الرمز القديم يوكف، واللاعب لازم يدخل بالرمز الجديد. تمارينه تبقى محفوظة.','غير الرمز',()=>mbOn(id,true));
    case 'c-del':{const c=coClient(id);return confirmSheet('حذف اللاعب',`راح ينحذف "${esc(c.name)}" وكل برامجه (${coProgs(id).length}).`,'احذف',async()=>{for(const p of coProgs(id))await coDel('programs',p.id);if(c.pk){try{await coDel('cpub',c.pk)}catch(e){}}for(const x of [c.mk,c.mvid])if(x)try{await coDel('members',x)}catch(e){}if(c.mk&&mode==='db')try{await coDel('mlog',c.mk)}catch(e){}await coDel('clients',id);ui.co.cid='';render()})}
    case 'back':ui.co.cid='';render();return window.scrollTo({top:0});
@@ -7544,10 +7546,39 @@ async function mbPub(cid,over){const c=Object.assign({},coClient(cid),over||{});
 async function mbOn(cid,fresh){const c=coClient(cid);if(!c)return;if(!coPhone(c.phone))return toast('ضيف رقم موبايل اللاعب أول','bad');
   const no=c.mno||Math.max(0,...(S.clients||[]).map(x=>N(x.mno)))+1;
   try{await mbPub(cid,{mc:mbRnd(6,'ABCDEFGHJKMNPQRSTUVWXYZ23456789'),mno:no,mvid:c.mvid||mbRnd(20,'abcdefghijkmnpqrstuvwxyz23456789')});render();toast(fresh?'تغير الرمز، والقديم ما يشتغل بعد':'تفعل التطبيق للاعب')}catch(e){dbErr(e)}}
+/* --- التزام اللاعب: لفله وتمارينه الي تخطاها وأهدافه، من تطبيقه --- */
+const MBS={};function mbLoad(k){if(!k||mode!=='db'||MBS[k])return;MBS[k]={st:'w'};db.collection('mlog').doc(k).get().then(d=>{const x=d.exists?d.data():null;MBS[k]={st:'ok',s:x&&x.s||null,at:x&&x.at||0};render()}).catch(()=>{MBS[k]={st:'er'};render()})}
+function mbLog(c){mbLoad(c.mk);const m=MBS[c.mk],h=t=>`<p class="sub" style="margin:14px 0 0">${t}</p>`;if(!m)return '';if(m.st==='w')return h('دا نجيب تمارينه…');if(m.st==='er')return h('ما كدرنا نجيب تمارينه، تأكد من النت.');const s=m.s;if(!s)return h('بعده ما سجل أي تمرين بالتطبيق.');
+  const dt=x=>{const p=String(x).split('-');return `${+p[2]}/${+p[1]}`};
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px"><h3 style="margin:0">التزامه</h3><button class="btn sm ghost" data-co="m-ref" data-id="${esc(c.id)}">تحديث</button></div>
+   <div class="co-stats"><div class="co-st"><span>اللفل</span><b>${N(s.lv)} ${esc(s.rk||'')}</b></div><div class="co-st"><span>الالتزام، آخر 4 أسابيع</span><b>${s.cm==null?'بعده':N(s.cm)+'%'}</b></div><div class="co-st"><span>أيام تمرن بيها</span><b>${N(s.days)}</b></div><div class="co-st"><span>تمارين تخطاها</span><b${N(s.sk)?' style="color:#f2596a"':''}>${N(s.sk)}</b></div></div>
+   ${(s.goals||[]).map(g=>`<div class="setrow"><div><b>هدفه: ${esc(g.t)} من ${N(g.from)} إلى ${N(g.to)} كيلو</b><small>وصل ${N(g.cur)}، يعني ${N(g.pr)}% من الطريق. ينتهي ${dt(g.en)}</small></div></div>`).join('')}
+   ${(s.hist||[]).slice(0,8).map(x=>`<div class="setrow"><div><b>${esc(x[1])}</b><small>${dt(x[0])}، ${N(x[2])} دقيقة${x[5]?'، بالقاعة':''}${(x[4]||[]).length?`<br><span style="color:#f2596a">تخطى: ${x[4].map(esc).join('، ')}</span>`:''}</small></div><b style="font-size:15px">${N(x[3])}%</b></div>`).join('')}
+   <p class="sub" style="margin:10px 0 0">آخر مزامنة ${relTime(N(m.at))}. النسبة: شكد كمل من جولات ذاك اليوم.</p>`}
+/* --- موقع القاعة: التمرين بتطبيق اللاعب ما يبدي إلا داخله --- */
+let GL=null,GLt='';const glId='gym-loc',glMap=g=>`https://www.google.com/maps?q=${g.lat},${g.lng}`;
+function glLoad(){if(GL||mode!=='db')return;GL={st:'w'};db.collection('members').doc(glId).get().then(d=>{GL=Object.assign({st:'ok',r:150},d.exists?d.data():{});render()}).catch(()=>{GL={st:'er',r:150};render()})}
+function gymPanel(){if(!isAdmin())return '';glLoad();const g=GL||{},h=N(g.lat)&&N(g.lng);
+  return `<div class="panel" id="glPanel"><h3>موقع القاعة</h3><p class="sub" style="margin-top:-6px">اللاعب ما يكدر يبدي تمرينه بالتطبيق إلا وهو داخل هذا الموقع.</p>${mode!=='db'?'<p class="note">لازم تكون مربوط بقاعدة البيانات أونلاين.</p>':g.st==='w'?'<p class="sub">لحظة…</p>':`
+   ${h?`<div class="setrow"><div><b>قفل القاعة</b><small>${g.on?'شغال. الي برة القاعة ينرفض':'مطفي. اللاعب يتمرن من أي مكان'}</small></div><button class="toggle" data-act="gl-on" aria-pressed="${!!g.on}" aria-label="قفل القاعة"></button></div>
+   <div class="setrow"><div><b>الموقع المسجل</b><small dir="ltr" style="text-align:right">${N(g.lat).toFixed(5)}, ${N(g.lng).toFixed(5)}${g.acc?` (±${N(g.acc)} m)`:''}</small></div><a class="btn sm" href="${glMap(g)}" target="_blank" rel="noopener">شوفه بالخريطة</a></div>`:'<p class="note">بعده ما مسجل، فاللاعبين يكدرون يتمرنون من أي مكان.</p>'}
+   <div class="form" style="margin-top:12px"><div class="fld"><label for="glR">المسافة المسموحة حول القاعة</label><select id="glR">${[80,100,150,200,300].map(x=>`<option value="${x}" ${x===(N(g.r)||150)?'selected':''}>${x} متر</option>`).join('')}</select></div>
+   <div class="fld"><label for="glT">أو الصق الإحداثيات أو رابط خرائط كوكل</label><input id="glT" dir="ltr" value="${esc(GLt)}" placeholder="31.30912, 45.28030" oninput="GLt=this.value"></div></div>
+   <div class="sheet-actions"><button type="button" class="btn primary" data-act="gl-here" id="glHere">أني بالقاعة هسه، سجل موقعي</button><button type="button" class="btn" data-act="gl-save">حفظ</button></div>
+   <p class="sub" style="margin:10px 0 0">الأدق: اوكف بنص القاعة والموبايل بإيدك ودوس الزر الأحمر.</p>`}</div>`}
+async function glPut(x,msg){const n=Object.assign({on:1,r:150},GL||{},x);delete n.st;n.at=Date.now();try{await db.collection('members').doc(glId).set(n);GL=Object.assign({st:'ok'},n);GLt='';render();toast(msg)}catch(e){dbErr(e)}}
+const glR=()=>N(($('#glR')||{}).value)||150;
+function glHere(){if(!isAdmin())return;if(!navigator.geolocation)return toast('هذا الجهاز ما يدعم الموقع','bad');const b=$('#glHere'),r=glR();if(b){b.disabled=true;b.textContent='دا أحدد مكانك، خليك ثابت…'}let best=null,w=0;
+  const end=er=>{if(!w)return;navigator.geolocation.clearWatch(w);w=0;clearTimeout(t);if(!best||best.accuracy>150){render();return toast(er===1?'اسمح للموقع من إعدادات الموبايل وجرب':'الإشارة ضعيفة. جرب من الموبايل يم الباب، أو الصق الإحداثيات','bad')}glPut({lat:+best.latitude.toFixed(6),lng:+best.longitude.toFixed(6),acc:Math.round(best.accuracy),r,on:1},'تسجل موقع القاعة واشتغل القفل')};
+  const t=setTimeout(()=>end(),12000);w=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=12)end()},e=>{if(e.code===1)end(1)},{enableHighAccuracy:true,maximumAge:0,timeout:11000})}
+function glParse(s){s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/%2C/gi,',').replace(/،/g,',');const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);return m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180?[+m[1],+m[2]]:null}
+function glSave(){if(!isAdmin())return;const t=(($('#glT')||{}).value||'').trim(),r=glR();if(!t){if(!(GL&&N(GL.lat)))return toast('سجل الموقع أول','bad');return glPut({r},'انحفظت المسافة')}
+  const p=glParse(t);if(!p)return toast(/goo\.gl/.test(t)?'الرابط المختصر ما ينقري. افتحه بالخرائط، دوس مطول على القاعة وانسخ الإحداثيات':'ما لكيت إحداثيات بهذا النص','bad');glPut({lat:p[0],lng:p[1],acc:0,r,on:1},'تسجل موقع القاعة واشتغل القفل')}
+function glOn(){if(isAdmin()&&GL&&N(GL.lat))glPut({on:GL.on?0:1},GL.on?'انطفى القفل':'اشتغل القفل')}
 function mbPanel(c){const u=location.origin+location.pathname.replace(/[^/]*$/,'')+'club',ph=coPhone(c.phone);
   const t=`هلا ${c.name} 💪\nهذا تطبيقك الخاص من الدزاز جم، بي تمرينك جولة بجولة وعضلاتك وأكلك.\n\nافتحه من هنا:\n${u}#k=${ph}.${c.mc||''}\n\nوإذا طلب منك رمز: ${c.mc||''}\nلا تنطي الرمز لأحد.`;
   return `<div class="panel"><h3>تطبيق اللاعب</h3>${c.mc?`<div class="co-stats"><div class="co-st"><span>رقم العضوية</span><b>${String(c.mno||0).padStart(4,'0')}</b></div><div class="co-st"><span>رمز الدخول</span><b dir="ltr" style="user-select:all;letter-spacing:2px">${esc(c.mc)}</b></div><div class="co-st"><span>ينتهي الاشتراك</span><b>${c.endDate?fmtDate(c.endDate):'ما محدد'}</b></div></div>
-   <div class="co-pa" style="margin-top:12px">${ph?`<a class="btn wa" href="${esc(`https://wa.me/964${ph}?text=${encodeURIComponent(t)}`)}" target="_blank" rel="noopener">إرسال للاعب بالواتساب</a>`:''}<button class="btn ghost" data-co="m-new" data-id="${esc(c.id)}">غير الرمز</button></div>`
+   <div class="co-pa" style="margin-top:12px">${ph?`<a class="btn wa" href="${esc(`https://wa.me/964${ph}?text=${encodeURIComponent(t)}`)}" target="_blank" rel="noopener">إرسال للاعب بالواتساب</a>`:''}<button class="btn ghost" data-co="m-new" data-id="${esc(c.id)}">غير الرمز</button></div>${mbLog(c)}`
    :`<p class="sub">فعله حتى يوصل للاعب رمزه الخاص، ويتمرن ويه التطبيق ويشوف أيام اشتراكه.</p><button class="btn primary" data-co="m-on" data-id="${esc(c.id)}">تفعيل التطبيق</button>`}</div>`}
 function coWaLink(c,p){const d=coPhone(c.phone);if(!d)return '';const url=location.origin+location.pathname+'#course';
   const t=`هلا ${c.name} 💪\n${coK(p)==='f'?'برنامجك الغذائي':coK(p)==='w'?'برنامجك التدريبي':'كورسك'} من الدزاز جم جاهز: «${p.title||'البرنامج'}» ${coK(p)==='f'?'🥗':'🏋️'}\n\nحمّله من هنا 👇\n${url}\n\nبالمتجر اضغط «كورسي» واكتب اسمك ورقم موبايلك.\nبالتوفيق يا بطل 🔥`;
@@ -8160,6 +8191,7 @@ function viewSettings(){
     <div class="setrow"><div><b>${mode==='db'?'محفوظة أونلاين':'محفوظة على هذا الجهاز'}</b><small>${S.products.length} منتج • ${S.purchases.length} فاتورة شراء • ${S.sales.length} عملية بيع • ${S.users.length} مستخدم</small></div></div>
     ${has&&can('users')?`<div class="setrow"><div><b>البيانات التجريبية</b><small>المنتجات والعمليات المعلّمة "مثال"</small></div><button class="btn sm danger" data-act="clear-samples">احذفها</button></div>`:''}
   </div>
+  ${gymPanel()}
   ${onlinePanel()}
   ${backupPanel()}`;
 }
