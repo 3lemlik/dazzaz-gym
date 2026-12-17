@@ -2,7 +2,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="dz-build" content="96">
+<meta name="dz-build" content="97">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4334,7 +4334,7 @@ function renderWho(){
 }
 function gateWrap(inner){
   return `<div class="gate"><section class="gbrand"><div class="gb-em em-asm">${dzEmblem()}</div><div class="gb-word"><div class="dzname">AL<svg class="dzmini" viewBox="0 0 272 180" aria-hidden="true"><path d="M50 5H168L98 88H142L95 175H25L91 53L5 86Z"/><path d="M186 5A84 85 0 0 1 186 175H115L213 68H162Z"/></svg>ZAZ <em>GYM</em></div><small>الدزاز جم · نظام الإدارة</small></div>
- <div class="gb-row">${RB}<div class="say" id="say"><span id="sayT"></span><i class="cur"></i></div></div><div class="gcredit">تصميم وبرمجة علي مالك</div></section>
+ <div class="gb-row">${RB}<div class="say" id="say"><span id="sayT"></span><i class="cur"></i></div></div><div class="gcredit" dir="ltr">Designed &amp; Developed by Ali Malik</div></section>
  <section class="gmain"><div class="gcard">${inner}</div></section></div>`;
 }
 const RB=`<div class="rbw" aria-hidden="true"><svg class="rb" viewBox="0 0 170 180">
@@ -7654,7 +7654,7 @@ function szLoad(f){if(!onCloud()||mode!=='db'||(SZ.st&&!f))return;SZ.st=SZ.d?SZ.
 async function szDo(b,msg){try{szTake(await szCall(b),b.a!=='save');if(msg)toast(msg)}catch(e){toast(e.code==='permission-denied'?'ما عندك صلاحية':'ما صار، تأكد من النت وجرب','bad')}}
 const szCnt=(x,a,b,c,d)=>x===1?a:x===2?b:x<=10&&x>2?x+' '+c:x+' '+d,szD=t=>{const d=new Date(t+108e5);return `${d.getUTCDate()}/${d.getUTCMonth()+1}`},szEnd=c=>szD(Date.parse(c.st+'T00:00:00Z')+(c.days-1)*864e5);
 const SZW={short:'وقته قصير',few:'جولاته قليلة',fast:'انكتب بسرعة',away:'طلع قبل لا يخلص',noloc:'موقعه مطفي',late:'بقى مفتوح هواي'};
-const TVS=[['board','المتصدرين'],['now','منو تمرن اليوم'],['prizes','جوائز السيزن'],['mis','المهام'],['wins','الفايزين من الصناديق'],['msg','الإعلان'],['app','رابط التطبيق'],['soon','العد التنازلي قبل السيزن']];
+const TVS=[['shop','دوزي والمتجر'],['board','المتصدرين'],['now','منو تمرن اليوم'],['prizes','جوائز السيزن'],['mis','المهام'],['wins','الفايزين من الصناديق'],['msg','الإعلان'],['app','رابط التطبيق'],['soon','العد التنازلي قبل السيزن']];
 function tvPick(t){const h=t.hid||[],on=TVS.filter(([k])=>!h.includes(k)),one=on.length===1,row=(k,l,o)=>`<div class="setrow" style="flex-wrap:nowrap"><div style="min-width:0"><b>${l}</b></div><div style="display:flex;gap:8px;flex:none">${k==='ev'||(one&&o)?'':`<button class="btn sm ghost" data-sz="tvone" data-i="${k}">هذا بس</button>`}<button class="btn sm ${o?'primary':'ghost'}" data-sz="tvtog" data-i="${k}" aria-pressed="${o}" aria-label="${l}" style="min-width:74px">${o?'يطلع':'مخفي'}</button></div></div>`;
   return `<div class="panel" style="margin-top:14px"><h3>شنو يطلع بالشاشة ${h.some(k=>k!=='ev')?'<button class="btn sm ghost" data-sz="tvall">رجع الكل</button>':''}</h3><p class="sub" style="margin-top:-6px">${one?`الشاشة ثابتة على: ${on[0][1]}${on[0][0]==='msg'&&!t.msg?'. بس الإعلان فارغ، اكتبه فوك واحفظه':''}`:`${szCnt(on.length,'مشهد واحد','مشهدين','مشاهد','مشهد')} تتبدل وحدها`}</p>${TVS.map(([k,l])=>row(k,l,!h.includes(k))).join('')}${row('ev','تنبيه من لاعب يخلص تمرينه',!h.includes('ev'))}</div>`}
 function tvLoad(){if(SZ.tv||SZ.tvw)return;SZ.tvw=1;szCall({a:'tv'}).then(d=>{SZ.tv=d.tv;render()}).catch(()=>{}).finally(()=>SZ.tvw=0)}
