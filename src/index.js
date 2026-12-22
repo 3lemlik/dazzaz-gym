@@ -127,7 +127,7 @@ export class ShopDB extends DurableObject {
       for (const [k, v] of Object.entries(d)) { const ks = k.split('.'); if (ks.some(x => x === '__proto__' || !x)) return J({ e: 'bad-data' }, 400); let o = n; for (const x of ks.slice(0, -1)) o = o[x] = isObj(o[x]) ? o[x] : {}; o[ks.at(-1)] = v; }
       d = n;
     }
-    if (!me && !rules.set(c, id, d, old, (a, b) => this.row(a, b) != null)) return no();
+    if (!me && !rules.set(c, id, d, old, (a, b) => { const r = this.row(a, b); return r != null && !r.includes('"blk":1'); })) return no();
     if (['season', 'splay', 'swins', 'sxp', 'mday', 'sdisc'].includes(c)) return no();
     const j = JSON.stringify(d); return J({ s: j === oj ? this.seq : this.put(c, id, j) });
   }
