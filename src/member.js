@@ -1,5 +1,6 @@
 // Memberships: a player who stays subscribed and keeps training earns a lower renewal price.
-// Days come from workouts this service timed and placed inside the gym; the subscription dates come from staff.
+// No subscription dates: a player who comes to the gym at least once every 30 days is still subscribed.
+// Attendance = a workout started inside the gym; training days = workouts finished there.
 const DAY = 864e5, TZ = 3 * 36e5, N = x => +x || 0, dayOf = t => Math.floor((t + TZ) / DAY), dNo = s => /^\d{4}-\d\d-\d\d$/.test(s || '') ? Math.floor(Date.parse(s + 'T00:00:00Z') / DAY) : null;
 const R = (v, lo, hi, d) => v == null || v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, Math.round(+v)));
 export const addM = (d, m) => { const x = new Date(d * DAY), q = x.getUTCDate(); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() + m); x.setUTCDate(Math.min(q, new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate())); return Math.floor(x / DAY); };
@@ -10,13 +11,21 @@ export function tidyM(x) {
 export class Member {
   constructor(s) { this.s = s; }
   cfg() { return tidyM(this.s.get('season', 'mem')); }
-  rec(no, now) { return this.s.get('mday', String(no)) || { mno: no, from: dayOf(now), D: {}, used: {} }; }
+  rec(no, now) { const r = this.s.get('mday', String(no)) || { mno: no, from: dayOf(now), D: {}, used: {} }; r.A = r.A || {}; return r; }
+  seen(no, now) { const r = this.rec(no, now); r.A[dayOf(now)] = 1; this.put(r); }
+  /* the unbroken run of visits up to today: a gap longer than 30 days plus the grace days ends it */
+  run(r, since0, gap, today) {
+    const L = [...new Set([...Object.keys(r.A), ...Object.keys(r.D)].map(Number))].sort((a, b) => a - b), lim = 30 + gap; if (!L.length) return { since: Math.min(today, since0 ?? today), last: null, broke: 0 };
+    let s = L.length - 1; while (s > 0 && L[s] - L[s - 1] <= lim) s--; const last = L.at(-1), broke = today - last > lim ? 1 : 0;
+    let since = L[s]; if (s === 0 && since0 != null && since - Math.min(r.from, since) <= lim) since = Math.min(since, since0);   // an old member keeps the date staff gave
+    return { since: broke ? today : since, last, broke };
+  }
   put(r) { this.s.set('mday', String(r.mno), r); }
   mark(no, t, on, now) { const r = this.rec(no, now), d = dayOf(t); r.from = Math.min(r.from, d); if (on) r.D[d] = 1; else delete r.D[d]; this.put(r); }
   awards(no) { return (no == null ? this.s.db.late('sdisc', 300) : this.s.db.mine('sdisc', no, 12)).map(x => JSON.parse(x)); }
   /* where the player stands against every level of membership */
   state(m, lv, now) {
-    const c = this.cfg(), r = this.rec(m.no, now), today = dayOf(now), end = dNo(m.end), late = end == null ? 0 : today - end, broke = late > c.gap, since = Math.min(today, dNo(m.since) ?? r.from), days = Object.keys(r.D).map(Number);
+    const c = this.cfg(), r = this.rec(m.no, now), today = dayOf(now), u = this.run(r, dNo(m.since), c.gap, today), broke = u.broke, late = u.last == null ? 0 : today - u.last, since = u.since, days = Object.keys(r.D).map(Number);
     const T = c.tiers.map(t => {
       const k = months(t), due = addM(since, k), win = Math.min(due - since, today - r.from + 1), got = days.filter(d => d > today - Math.max(win, 1)).length, avg = Math.round(got / Math.max(30, win) * 30);
       const okT = !broke && today >= due, okD = avg >= t.days && (win >= 30 || !t.days), okL = lv >= t.lvl, u = r.used[t.id];
@@ -46,6 +55,8 @@ export class Member {
         a.st = st; a.dat = now; a.why = st === 'no' ? String(b.why || '').slice(0, 120) : ''; this.s.set('sdisc', a.code, a);
       }
     }
-    const raw = this.s.get('season', 'mem'); return { mem: raw ? tidyM(raw) : null, aw: this.awards() };
+    const raw = this.s.get('season', 'mem'), g = this.cfg().gap, today = dayOf(now), act = {};
+    for (const [, r] of this.s.rows('mday', '')) { r.A = r.A || {}; const u = this.run(r, null, g, today); if (u.last != null) act[r.mno] = [today - u.last, today - u.since]; }
+    return { mem: raw ? tidyM(raw) : null, aw: this.awards(), act };
   }
 }

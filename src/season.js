@@ -94,7 +94,7 @@ export class Season {
   /* between seasons training days still count for the membership */
   track(op, b, m, now, st) {
     const out = { st, me: { xp: this.xp(m.no) } }, w = String(b.w || '').slice(0, 20), r = this.mem.rec(m.no, now);
-    if (op === 'start' && w) { const why = m.end && dayOf(now) > dayOf(Date.parse(m.end + 'T12:00:00Z')) ? 'exp' : this.at(b); if (why) return [200, { ok: 0, why }]; if (!r.op || r.op.w !== w) { r.op = { w, s: now }; this.mem.put(r); } return [200, { ok: 1 }]; }
+    if (op === 'start' && w) { const why = this.at(b); if (why) return [200, { ok: 0, why }]; r.A = r.A || {}; r.A[dayOf(now)] = 1; if (!r.op || r.op.w !== w) r.op = { w, s: now }; this.mem.put(r); return [200, { ok: 1, why: st }]; }
     if (op === 'done') { const o = r.op; if (!o || o.w !== w) return [200, { q: 0, why: 'nostart', v: out }]; const why = this.judge(this.cfg() || tidy({}), o, b, now); delete r.op; if (!why) r.D[dayOf(o.s)] = 1; this.mem.put(r); return [200, { q: 0, why: why || 'off', v: out }]; }
     return null;
   }
@@ -106,15 +106,14 @@ export class Season {
     const m = this.get('members', b.k); if (!m || m.card || !m.no) return [403, { e: 'permission-denied' }];
     if (!c || !c.on) return this.track(op, b, m, now, 'off') || [200, { st: 'off', me: { xp: this.xp(m.no) } }];
     this.settle(c, now); const st = this.state(c, now), p = this.player(c, m);
-    if (st !== 'on' && (op === 'start' || op === 'done') && !(p.W || []).some(x => x.w === b.w) && this.mem.cfg().on) { const r = this.track(op, b, m, now, st); if (r) { if (r[1].v) r[1].v = this.view(c, m, now); return r; } }
+    if (st !== 'on' && (op === 'start' || op === 'done') && !(p.W || []).some(x => x.w === b.w)) { const r = this.track(op, b, m, now, st); if (r) { if (r[1].v) r[1].v = this.view(c, m, now); return r; } }
     if (op === 'me') return [200, this.view(c, m, now)];
     if (op === 'hide') { p.hid = b.on ? 1 : 0; this.keep(c, p); return [200, this.view(c, m, now)]; }
-    const gone = m.end && dayOf(now) > dayOf(Date.parse(m.end + 'T12:00:00Z'));
     if (op === 'start') {
       const w = String(b.w || '').slice(0, 20); if (st !== 'on' || !w) return [200, { ok: 0, why: st }];
       if (p.op && p.op.w === w) return [200, { ok: 1 }]; if ((p.W || []).some(x => x.w === w)) return [200, { ok: 0, why: 'again' }];
-      const why = gone ? 'exp' : this.at(b); if (why) return [200, { ok: 0, why }];
-      p.op = { w, s: now }; this.keep(c, p); return [200, { ok: 1 }];
+      const why = this.at(b); if (why) return [200, { ok: 0, why }];
+      p.op = { w, s: now }; this.keep(c, p); this.mem.seen(p.mno, now); return [200, { ok: 1 }];
     }
     if (op === 'done') {
       const w = String(b.w || '').slice(0, 20), o = p.op, old = (p.W || []).find(x => x.w === w); if (old) return [200, { q: old.q, why: old.why, again: 1, v: this.view(c, m, now) }];
