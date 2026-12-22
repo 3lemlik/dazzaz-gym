@@ -77,12 +77,14 @@ export class Season {
   }
   view(c, m, now) {
     const st = this.state(c, now), p = this.player(c, m), t = Math.min(c.days - 1, dayOf(now) - S0(c)), L = counted(c, p), B = this.board(c), sp = points(c, p), i = B.findIndex(x => x.mno === m.no);
-    const nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, e = this.get('season', 'end_' + c.no);
+    if (!this.b.m.has(m.no)) { this.mark(c, p); this.save(c); }
+    const A = [...this.b.m.values()].filter(x => !x.ban).sort((a, b) => b.sp - a.sp || a.sk - b.sk || a.t - b.t || a.mno - b.mno);
+    const nm = x => x.nm, e = this.get('season', 'end_' + c.no);
     return { st, no: c.no, name: c.name, from: c.st, days: c.days, day: t, cap: c.cap, pts: { day: c.day, full: c.full, skip: c.skip }, minMin: c.minMin, minSets: c.minSets, prizes: c.prizes, lvl: c.lvl,
       box: { lo: c.box.lo, hi: c.box.hi, items: this.left(c).map(x => ({ n: x.n, l: x.l ? 1 : 0 })) },
       mis: c.mis.filter(x => x.on).map(x => ({ id: x.id, sc: x.sc, k: x.k, n: x.n, m: x.m, pt: x.pt, box: x.box, v: t < 0 ? 0 : Math.min(x.n, progress(c, x, L, t)), ok: p.got && p.got[per(x, t)] ? 1 : 0 })),
       me: { sp, lv: 1 + Math.floor(sp / c.lvl), in: sp % c.lvl, r: i < 0 ? 0 : i + 1, box: p.box, hid: p.hid ? 1 : 0, ban: p.ban ? 1 : 0, d: L.map(x => x.d), xp: this.xp(m.no) },
-      top: B.slice(0, 50).map((x, q) => ({ r: q + 1, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl), al: x.al || 1, rk: rkOf(x.al), me: x.mno === m.no ? 1 : 0 })), all: B.length,
+      top: A.slice(0, 60).map((x, q) => ({ r: q + 1, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl), al: x.al || 1, rk: rkOf(x.al), me: x.mno === m.no ? 1 : 0 })), all: A.length,
       wins: this.db.mine('swins', m.no, 20).map(x => JSON.parse(x)).map(x => ({ what: x.what, code: x.code, st: x.st, src: x.src, r: x.r, at: x.at })), end: e ? e.top.map(x => ({ r: x.r, nm: nm(x), sp: x.sp })) : null };
   }
   run(op, b, staff) {
@@ -145,7 +147,7 @@ export class Season {
   tv(c, b, now) {
     const t = this.get('season', 'tv'); if (!t || String(b.s || '').toUpperCase() !== t.code) return [403, { e: 'permission-denied' }];
     const o = { msg: t.msg || '', hid: t.hid || [], at: now }; if (!c || !c.on) return [200, { ...o, st: 'off' }];
-    this.settle(c, now); const st = this.state(c, now), live = this.board(c), B = st === 'end' ? live : this.night(c, now).top.map(([n, sp]) => ({ ...this.b.m.get(n), sp })).filter(x => x.mno && !x.ban), d = dayOf(now) - S0(c), nm = x => x.hid ? 'لاعب ' + String(x.mno).padStart(4, '0') : x.nm, today = dayOf(now), P = [...this.b.m.values()].filter(p => !p.ban);
+    this.settle(c, now); const st = this.state(c, now), live = this.board(c), B = st === 'end' ? live : this.night(c, now).top.map(([n, sp]) => ({ ...this.b.m.get(n), sp })).filter(x => x.mno && !x.ban), d = dayOf(now) - S0(c), nm = x => x.nm, today = dayOf(now), P = [...this.b.m.values()].filter(p => !p.ban);
     const here = P.filter(p => p.o && now - p.o < 3 * 36e5), did = P.filter(p => p.z === today);
     return [200, { ...o, st, name: c.name, no: c.no, from: c.st, days: c.days, day: d, prizes: c.prizes, top: B.slice(0, 10).map((x, i) => ({ r: i + 1, id: x.mno, nm: nm(x), sp: x.sp, lv: 1 + Math.floor(x.sp / c.lvl), al: x.al || 1, rk: rkOf(x.al) })), all: B.length,
       now: here.sort((x, y) => y.o - x.o).slice(0, 12).map(p => ({ id: p.mno, nm: nm(p), m: Math.floor((now - p.o) / 6e4) })), here: here.length, today: new Set([...here, ...did].map(p => p.mno)).size,
