@@ -146,6 +146,25 @@ svg{display:block;flex:none}.row{display:flex;align-items:center}.bt{justify-con
 .sh.kb{display:flex;flex-direction:column;overflow:hidden;height:86dvh;max-height:none;animation:none}
 .sh.kb .kbh{flex:none}
 .sh.kb .kbl{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-inline:-20px;padding-inline:20px}
+
+/* رأس السنة */
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:55}
+.xmB{position:relative;display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:24px 16px 16px;border-radius:18px;overflow:hidden;text-align:right;background:radial-gradient(120% 140% at 85% 0%,#3a0d12 0,#17070a 45%,#0d0d10 100%);border:1px solid #4a1a1f}
+.xmB .f{flex:1;min-width:0;position:relative;z-index:1}.xmB b{display:block;line-height:1.35;margin-top:2px}
+.xmk{display:inline-block;font-family:Changa,Tahoma;font-weight:800;font-size:12px;color:#0b0b0d;background:#f2c14e;padding:1px 9px 3px;transform:skewX(-10deg)}
+.xmm{display:block;font-size:12.5px;color:#d8c9ca;margin-top:4px}
+.xmG{width:58px;height:58px;flex:none;position:relative;z-index:1;filter:drop-shadow(0 6px 12px rgba(237,28,36,.45));animation:xmw 2.8s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes xmw{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-9deg)}82%{transform:rotate(7deg)}88%{transform:rotate(-4deg)}}
+.xmL{position:absolute;top:0;left:0;right:0;height:22px;display:flex;justify-content:space-around;align-items:flex-start;padding:0 6px;background:radial-gradient(60% 16px at 50% 0,rgba(255,255,255,.05),transparent)}
+.xmL::before{content:'';position:absolute;left:0;right:0;top:-12px;height:24px;border-bottom:1.5px solid #3a3a42;border-radius:50%}
+.xmL i{position:relative;width:7px;height:11px;margin-top:9px;border-radius:50% 50% 45% 45%;background:#ed1c24;box-shadow:0 0 8px #ed1c24;animation:xmb 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.xmL i:nth-child(4n+2){background:#f2c14e;box-shadow:0 0 8px #f2c14e}.xmL i:nth-child(4n+3){background:#fff;box-shadow:0 0 8px #fff}.xmL i:nth-child(4n){background:#3ccf82;box-shadow:0 0 8px #3ccf82}
+.xmL i:nth-child(even){margin-top:12px}
+@keyframes xmb{50%{opacity:.35;box-shadow:none}}
+.xmC{position:absolute;inset:0;background:radial-gradient(1.6px 1.6px at 12% 30%,rgba(255,255,255,.7),transparent),radial-gradient(1.2px 1.2px at 28% 72%,rgba(255,255,255,.5),transparent),radial-gradient(2px 2px at 46% 40%,rgba(255,255,255,.55),transparent),radial-gradient(1.3px 1.3px at 64% 80%,rgba(255,255,255,.5),transparent),radial-gradient(1.8px 1.8px at 78% 52%,rgba(255,255,255,.6),transparent),radial-gradient(1.2px 1.2px at 92% 28%,rgba(255,255,255,.5),transparent);opacity:.8}
+.xmB::after{content:'';position:absolute;left:-4px;right:-4px;bottom:-3px;height:14px;background:radial-gradient(14px 10px at 8% 100%,#fff 70%,transparent 72%),radial-gradient(18px 12px at 26% 100%,#fff 70%,transparent 72%),radial-gradient(14px 9px at 44% 100%,#fff 70%,transparent 72%),radial-gradient(20px 12px at 63% 100%,#fff 70%,transparent 72%),radial-gradient(15px 10px at 82% 100%,#fff 70%,transparent 72%),radial-gradient(16px 11px at 97% 100%,#fff 70%,transparent 72%);opacity:.9}
+@media (prefers-reduced-motion:reduce){.xmG,.xmL i{animation:none}}
+#bub .xmh{position:absolute;top:-17px;right:-2px;width:42px;transform:rotate(16deg);pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 </style></head><body><div id="app"></div><script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -2597,7 +2616,7 @@ function homeH(){const p=prog(),set=new Set(D.hist.map(h=>dk(h.at))),t=new Date(
   if(A())tod=`<div class="today"><div><div class="m" style="font-size:12.5px">عندك تمرين مفتوح</div><h1>${esc(A().t)}</h1></div><button class="btn" data-a="start">كمل التمرين</button></div>`;
   else if(!p)tod=`<div class="today">${img('barb','','pc')}<div style="width:56%"><h2 style="line-height:1.2">${D.m&&D.m.cur&&!D.m.cur.p&&!D.m.cur.none?'الكابتن دا يكتب كورسك':'اختار برنامجك'}</h2><div style="font-size:12.5px;margin-top:6px" class="m">${D.m&&D.m.cur&&!D.m.cur.p&&!D.m.cur.none?'لحد ما يخلص، اكتب تمارينك أو امشي على برنامج جاهز':'اكتب تمارينك بنفسك، أو امشي على برنامج جاهز'}</div></div><div class="tw"><button class="btn" data-a="own">اكتب تماريني</button><button class="btn k" data-a="tpl">برامج جاهزة</button></div></div>`;
   else{const d=p.days[curDay()],ms=dayM(d),tt=dayT(d).split(' و');tod=`<div class="today">${(k=>img(k,'','pc '+k))(/جسم كامل/.test(dayT(d))?'barb':piece(ms))}<div><div class="m" style="font-size:12.5px">${set.has(dk())?'تمرينك الجاي':'تمرينك اليوم'}</div><h1 style="line-height:1.15;margin:3px 0 8px">${esc(tt[0])}${tt[1]?`<br>و${esc(tt[1])}`:''}</h1><div style="font-size:12.5px;color:#cfcbcd">${cnt(d.ex.length,'تمرين واحد','تمرينين','تمارين','تمرين')}<br>حوالي ${Math.max(10,dayMin(d))} دقيقة</div>${p.days.length>1?`<button class="m" data-a="days" style="font-size:12.5px;padding:10px 0;text-decoration:underline;text-underline-offset:4px">غير اليوم</button>`:''}${hasCo()?'':`<button class="m" data-a="own" style="display:block;font-size:12.5px;padding:10px 0;text-decoration:underline;text-underline-offset:4px">عدل التمارين</button>`}</div><button class="btn" data-a="start">يلا نبدي</button></div>`}
-  return `<main class="pg"><div class="row" style="gap:6px"><div class="f1">${lvH()}</div><button class="ib" style="margin:0 -10px 0 -8px;flex:none" data-a="set" aria-label="الإعدادات">${ic('settings',24)}</button></div>${leadH()}${seasonH()}${cardH()}${mbH()}
+  return `<main class="pg"><div class="row" style="gap:6px"><div class="f1">${lvH()}</div><button class="ib" style="margin:0 -10px 0 -8px;flex:none" data-a="set" aria-label="الإعدادات">${ic('settings',24)}</button></div>${xmH()}${leadH()}${seasonH()}${cardH()}${mbH()}
   <div class="row bt" style="margin-top:20px"><h3>هذا الأسبوع</h3><span class="m" style="font-size:12.5px">${p?done>=p.days.length?'كملت أسبوعك':`${done} من ${p.days.length} تمارين`:''}</span></div>
   <div class="wk">${ds.map(d=>`<div class="${set.has(d.k)?'o':''}${d.t?' t':''}"><i>${set.has(d.k)?ic('check',20):d.t?'<b class="d" style="font-size:12.5px">اليوم</b>':''}</i><span>${d.w}</span></div>`).join('')}</div>${tod}${perfH()}${goalH()}</main>`}
 
@@ -2626,7 +2645,7 @@ let DZ=null,dzWant=0,BB=null;
 let dzT=0;const inChat=()=>{const o=$('#shop');return !!o&&o.classList.contains('chat')};
 window.dzClub={ready(a){DZ=a;clearTimeout(dzT);if(dzWant)chatOpen();else if(inChat())try{a.open()}catch(e){DZ=null;chatEnd()}},lost(){DZ=null;clearTimeout(dzT);dzT=setTimeout(()=>{if(!DZ&&inChat()){chatEnd();toast('انقطع الاتصال، دوس على دوزي مرة ثانية')}},9000)},closed(){chatEnd()},shop(){page='shop';draw()},info(){const s=score(),p=prog(),f=perf(),z=D.sz;return {name:name(),lv:s.lv,rank:RK[s.rk][1],left:s.b-Math.max(s.p,0),days:left(),today:p?dayT(p.days[curDay()]):'',perf:f?f.v:null,tip:f?pfTip(f)+'.':'',memb:D.mb?{have:(mbHave()||{}).name||'',next:(t=>t?{name:t.name,pct:t.pct,left:t.okT?0:t.left,avg:t.avg,days:t.days,lvl:t.lvl,okD:t.okD,okL:t.okL}:null)(mbT(D.mb.next)),aw:D.mb.aw?{pct:D.mb.aw.pct,ok:D.mb.aw.st==='ok'}:null}:null,season:z&&z.me&&z.st==='on'?{r:z.me.r,sp:z.me.sp,lv:z.me.lv,box:z.me.box}:null}},unread(k){const c=$('#bn');if(c){c.hidden=!k;c.textContent=k>9?'9+':k}}};
 function bubInit(){if($('#bub')||(!inA()&&!D.guest))return;try{if(sessionStorage.getItem('dzc-gone')==='1')return}catch(e){}
-  const b=document.createElement('button');b.id='bub';b.setAttribute('aria-label','دردش ويه كابتن دوزي');b.innerHTML=`<span class="bf">${FACE}</span><b class="bub-n" id="bn" hidden></b>`;document.body.appendChild(b);
+  const b=document.createElement('button');b.id='bub';b.setAttribute('aria-label','دردش ويه كابتن دوزي');b.innerHTML=`${xmHat()}<span class="bf">${FACE}</span><b class="bub-n" id="bn" hidden></b>`;document.body.appendChild(b);
   BB=dzBubble(b,{key:'dzc-bub',low:()=>96,tap:()=>chatAsk(),gone(){b.classList.add('out');setTimeout(()=>b.remove(),300);try{sessionStorage.setItem('dzc-gone','1')}catch(e){}toast('رجعه من الإعدادات وقت ما تريد')}})}
 function bubSync(){const on=!!(inA()||D.guest);if(!on){const b=$('#bub');if(b)b.remove()}else bubInit()}
 function chatAsk(){if(DZ)return chatOpen();dzWant=1;const b=$('#bub');if(b)b.classList.add('ld');shopMk();setTimeout(()=>{if(dzWant&&!DZ){dzWant=0;const x=$('#bub');if(x)x.classList.remove('ld');toast('دوزي ما وصل، شوف الإنترنت وجرب مرة ثانية')}},20000)}
@@ -2822,7 +2841,7 @@ const TPN={full3:['جسم كامل','3 أيام، أحسن بداية للجدي
 const tplSh=()=>sheet(`<h2>اختار برنامجك</h2><button class="li" data-a="ownx"><div class="f"><div class="d" style="font-size:15.5px">${D.own&&D.own.days.some(d=>d.ex.length)?'برنامجي':'اكتب تماريني بنفسي'}</div><small>${D.own&&D.own.days.some(d=>d.ex.length)?cnt(D.own.days.filter(d=>d.ex.length).length,'يوم واحد','يومين','أيام','يوم')+' كاتبها إنت':'إنت تختار الأيام والتمارين والجولات'}</small></div>${D.tpl==='own'?ic('check',20):ic('chevron-left',20)}</button>${Object.entries(TPN).map(([k,v])=>`<button class="li" data-a="tset" data-k="${k}"><div class="f"><div class="d" style="font-size:15.5px">${v[0]}</div><small>${v[1]}</small></div>${ic('chevron-left',20)}</button>`).join('')}`);
 const daysSh=()=>{const p=prog();sheet(`<h2>شنو تتمرن اليوم؟</h2>${p.days.map((d,i)=>`<button class="li" data-a="dset" data-k="${i}"><div class="f"><div class="d" style="font-size:15.5px">${esc(dayT(d))}</div><small>${cnt(d.ex.length,'تمرين واحد','تمرينين','تمارين','تمرين')}</small></div>${i===curDay()?ic('check',20):''}</button>`).join('')}`)};
 
-function setSh(){const own=!(D.m&&D.m.cur&&D.m.cur.p&&D.m.cur.p.kind!=='f');sheet(`<h2>الإعدادات</h2><button class="li" data-a="snd"><div class="f d" style="font-size:14.5px">صوت العداد</div><b>${D.snd?'شغال':'مطفي'}</b></button>${own?'<button class="li" data-a="tpl"><div class="f d" style="font-size:14.5px">غير البرنامج</div></button>':''}<button class="li" data-a="info"><div class="f d" style="font-size:14.5px">وزنك وطولك وهدفك</div></button>
+function setSh(){const own=!(D.m&&D.m.cur&&D.m.cur.p&&D.m.cur.p.kind!=='f');sheet(`<h2>الإعدادات</h2><button class="li" data-a="snd"><div class="f d" style="font-size:14.5px">صوت العداد</div><b>${D.snd?'شغال':'مطفي'}</b></button>${xmAct()?`<button class="li" data-a="xmt"><div class="f d" style="font-size:14.5px">ثلج رأس السنة</div><b>${D.xmOff?'مطفي':'شغال'}</b></button>`:''}${own?'<button class="li" data-a="tpl"><div class="f d" style="font-size:14.5px">غير البرنامج</div></button>':''}<button class="li" data-a="info"><div class="f d" style="font-size:14.5px">وزنك وطولك وهدفك</div></button>
   ${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<button class="li" data-a="inst"><div class="f d" style="font-size:14.5px">ثبته على شاشة الموبايل</div></button>`}${$('#bub')?'':'<button class="li" data-a="bubk"><div class="f d" style="font-size:14.5px">رجع دائرة كابتن دوزي</div></button>'}<button class="li" data-a="out"><div class="f d" style="font-size:14.5px;color:#ff7a80">${D.guest?'سجل كمشترك':'تسجيل خروج'}</div></button><p class="m" style="font-size:12.5px;margin-top:14px;text-align:center"><span dir="ltr">D-D by <b>Ali Malik</b></span></p>`)}
 let dip=null,gIn=0;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(gate())gateV()});addEventListener('appinstalled',()=>{dip=null;gIn=1;if(gate())gateV()});
 /* بمتصفح الموبايل التطبيق ما يشتغل إلا من الأيقونة. الحاسبة وصفحة فحص البطاقة ما يشملهم */
@@ -3051,6 +3070,33 @@ function mbV(){const b=D.mb,h=mbHave(),t=mbT(b.next),a=b.aw,bar=(nm,v,ok,w)=>`<d
   <h3 style="margin:24px 0 2px">العضويات</h3>${b.T.map(x=>`<div class="li"><div class="f"><div class="d" style="font-size:15.5px">${esc(x.name)}</div><small>استمرار ${durW(x)}، ${x.days?`تمرين ${dayW(x.days)} بالشهر، `:''}لفل ${x.lvl}</small>${x.again?`<small>تاخذ خصمها مرة ثانية بعد ${dayW(x.again)}</small>`:''}</div>${x.ok?ic('check',20):''}<b class="pl">${n(x.pct+'%',24)}</b></div>`).join('')}
   <p class="m" style="font-size:12.5px;margin-top:12px">تنحسب أيام التمرين الي تبديها وتخلصها داخل القاعة. احضر للقاعة مرة وحدة على الأقل كل ${dayW(30+b.gap)} حتى ما تنقطع مدتك.</p>`}
 let rkT='lv';
+
+/* رأس السنة: ثلج خفيف وأضواء وعد تنازلي. يشتغل من 15 كانون الأول لحد 7 كانون الثاني بتوقيت بغداد، ويطفى وحده بعدها */
+const XM={fl:[],cv:null,cx:null,raf:0,gust:0,last:0};
+function xmNow(){const b=new Date(Date.now()+108e5);return {y:b.getUTCFullYear(),m:b.getUTCMonth(),d:b.getUTCDate()}}
+function xmAct(){const t=xmNow();return (t.m===11&&t.d>=15)||(t.m===0&&t.d<=7)}
+function xmNY(){const t=xmNow();return t.m===11?t.y+1:t.y}
+function xmLeft(){return Date.UTC(xmNY(),0,1)-108e5-Date.now()}
+function xmCalm(){return matchMedia('(prefers-reduced-motion: reduce)').matches}
+function xmH(){if(!xmAct())return '';const L=xmLeft(),y=xmNY(),bulbs=[...Array(13)].map((_,i)=>`<i style="--d:${(i*.37)%1.6}s"></i>`).join('');
+  const body=L>0?(()=>{const d=Math.floor(L/864e5),h=Math.floor(L%864e5/36e5),mi=Math.floor(L%36e5/6e4),U=(v,one,two,few,many)=>v===1?one:v===2?two:`${n(v,22)} ${v<=10?few:many}`;const hm=h?null:U(mi||1,'دقيقة','دقيقتين','دقايق','دقيقة');return `<span class="xmk">رأس السنة</span><b class="d" style="font-size:17px">باقي ${!d&&!h?hm:d?U(d,'يوم','يومين','أيام','يوم')+(h?' و'+U(h,'ساعة','ساعتين','ساعات','ساعة'):''):U(h,'ساعة','ساعتين','ساعات','ساعة')+' و'+U(mi||1,'دقيقة','دقيقتين','دقايق','دقيقة')}<br>على ${n(y,22)}</b><span class="xmm">خلي آخر تمرين بالسنة أقوى تمرين إلك</span>`})():`<span class="xmk">سنة سعيدة</span><b class="d" style="font-size:19.5px">أهلا ${n(y,26)}</b><span class="xmm">أول تمرين بالسنة الجديدة يستاهل ستوري</span>`;
+  return `<button class="xmB tap" data-a="xmg" aria-label="رأس السنة"><span class="xmL" aria-hidden="true">${bulbs}</span><span class="xmC" aria-hidden="true"></span><div class="f">${body}</div><svg class="xmG" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="32" rx="5" fill="#ed1c24"/><rect x="6" y="18" width="52" height="12" rx="4" fill="#ff3b3b"/><rect x="28" y="18" width="8" height="40" fill="#f2c14e"/><path d="M32 18c-6-10-18-10-16-2 1 4 10 3 16 2zm0 0c6-10 18-10 16-2-1 4-10 3-16 2z" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linejoin="round"/></svg></button>`}
+function xmWant(){return xmAct()&&!D.xmOff&&!xmCalm()&&typeof page!=='undefined'&&page==='home'&&!(typeof A==='function'&&A())&&!document.hidden&&!document.querySelector('.ov')}
+function xmFlake(top){const w=innerWidth,big=Math.random()<.12;return {x:Math.random()*w,y:top?-10-Math.random()*innerHeight*.3:Math.random()*innerHeight,r:big?2.6+Math.random()*2.4:.8+Math.random()*1.8,s:big?.55+Math.random()*.4:.3+Math.random()*.55,ph:Math.random()*6.3,a:big?.45:.55+Math.random()*.35}}
+function xmStart(){if(XM.cv)return;const c=document.createElement('canvas');c.id='snow';c.setAttribute('aria-hidden','true');document.body.appendChild(c);XM.cv=c;XM.cx=c.getContext('2d');xmSize();const N=Math.round(Math.min(70,innerWidth/6));XM.fl=[...Array(N)].map(()=>xmFlake(false));XM.last=performance.now();XM.raf=requestAnimationFrame(xmTick)}
+function xmStop(){if(!XM.cv)return;cancelAnimationFrame(XM.raf);XM.cv.remove();XM.cv=null;XM.fl=[]}
+function xmSize(){if(!XM.cv)return;const r=Math.min(2,devicePixelRatio||1);XM.cv.width=innerWidth*r;XM.cv.height=innerHeight*r;XM.cx.setTransform(r,0,0,r,0,0)}
+function xmTick(t){if(!XM.cv)return;const dt=Math.min(50,t-XM.last);XM.last=t;const c=XM.cx,w=innerWidth,h=innerHeight;c.clearRect(0,0,w,h);XM.gust*=.985;
+  for(const f of XM.fl){f.ph+=dt*.0012;f.y+=f.s*dt*.06*(1+XM.gust*.6);f.x+=(Math.sin(f.ph)*.25+XM.gust*1.4)*dt*.06;
+    if(f.y>h+8||f.x>w+10||f.x<-10){Object.assign(f,xmFlake(true));if(XM.gust>.3)f.x=Math.random()*w*.7}
+    c.globalAlpha=f.a;c.fillStyle='#fff';c.beginPath();c.arc(f.x,f.y,f.r,0,6.283);c.fill()}
+  c.globalAlpha=1;XM.raf=requestAnimationFrame(xmTick)}
+function xmSync(){xmWant()?xmStart():xmStop();const b=document.querySelector('.xmB .f');if(b&&xmAct()){const nb=document.createElement('div');nb.innerHTML=xmH();const f=nb.querySelector('.f');if(f&&f.innerHTML!==b.innerHTML)b.innerHTML=f.innerHTML}}
+setInterval(xmSync,1500);addEventListener('resize',xmSize);document.addEventListener('visibilitychange',xmSync);
+try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',xmSync)}catch(e){}
+Object.assign(ACT,{xmg(){if(XM.cv){XM.gust=1.6;for(let i=0;i<30;i++)XM.fl.push(xmFlake(true));if(XM.fl.length>140)XM.fl.splice(0,XM.fl.length-140)}const L=xmLeft();toast(L>0?'كل سنة وانت أقوى، كمل لحد آخر يوم':'سنة سعيدة، خليها سنة الحديد')},
+ xmt(){D.xmOff=!D.xmOff;save();xmSync();ACT.set()}});
+function xmHat(){return xmAct()&&!D.xmOff?'<svg class="xmh" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 40C14 18 30 4 50 8c-4 6-6 14-4 24z" fill="#ed1c24"/><path d="M50 8c4 2 6 6 5 10" fill="none" stroke="#b3121a" stroke-width="3"/><circle cx="56" cy="20" r="6" fill="#fff"/><rect x="2" y="36" width="50" height="12" rx="6" fill="#fff"/></svg>':''}
 
 let oPend=null;
 /* ---------- برنامج يكتبه اللاعب بنفسه (لما ماكو كورس من المدرب) ---------- */
