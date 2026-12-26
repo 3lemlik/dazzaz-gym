@@ -191,7 +191,7 @@ svg{display:block;flex:none}.row{display:flex;align-items:center}.bt{justify-con
 @media (prefers-reduced-motion:reduce){.xgP,.xgI,.xgO,.xmB.xgn .xmG{animation:none}.xgF{display:none}}
 </style><style>.ntr{display:flex;gap:10px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.ntr button{flex:0 0 76px;background:none;border:0;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px}.ntb{background:#fff;color:#111;border-radius:12px;padding:4px 6px;font-size:10.5px;line-height:1.5;height:40px;overflow:hidden;width:100%}.ntr i{width:62px;height:62px;border-radius:50%;border:2px solid var(--red);background:var(--p2);display:grid;place-items:center;font-style:normal;font-size:22px}.ntr small{font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden}
 .ntov{position:fixed;inset:0;z-index:999;background:#000c;display:flex;align-items:flex-end}.ntsh{width:100%;max-width:480px;margin:auto auto 0;background:var(--p1);color:var(--ink);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--sab));text-align:center}.ntsh p{margin:10px 0}.ntsh textarea{width:100%;box-sizing:border-box;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-bottom:10px}.ntsh .btn{width:100%}.ntg{background:none;border:0;color:var(--dim);font:inherit;padding:10px}
-.nth{font-size:54px;animation:ntt 1.4s infinite}.nth.sw{animation-name:nts}@keyframes ntt{50%{transform:translateY(-14px) scale(.9)}}@keyframes nts{from{transform:translateX(-70px)}to{transform:translateX(70px)}}</style>
+.nttu{position:fixed;inset:0;z-index:1000}.nthole{position:fixed;border-radius:18px;border:2px solid var(--red);box-shadow:0 0 0 200vmax #000d;transition:.3s}.ntsay{position:fixed;left:20px;right:20px;max-width:440px;margin:auto;text-align:center;color:#fff}.ntsay b{font-size:21px}.ntsay p{margin:8px 0 14px}.ntsay .btn{width:100%}.nth{position:fixed;width:54px;text-align:center;pointer-events:none;font-size:46px;animation:ntt 1.4s infinite}.nth.sw{animation-name:nts}@keyframes ntt{50%{transform:translateY(-14px) scale(.9)}}@keyframes nts{from{transform:translateX(-70px)}to{transform:translateX(70px)}}</style>
 </head><body><div id="app"></div><script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -2651,9 +2651,16 @@ function ntBox(h){const o=document.createElement('div');o.className='ov ntov';o.
 function ntOpen(i){const x=NT.l[i];
  const o=ntBox(i<0?`<p>ملاحظتك تبقى 24 ساعة</p><textarea maxlength="60" rows="2" placeholder="شنو ببالك؟">${esc(NT.me?NT.me.t:'')}</textarea><button class="btn" data-x="save">انشر</button>${NT.me?`<p>تفاعلوا وياها: ${NT.me.n}</p><button class="ntg" data-x="del">امسحها</button>`:''}`:`<b>${esc(x.nm)}</b><p>${esc(x.t)}</p><button class="btn" data-x="fire">${x.f?'وصلته 🔥':'عاشت ايدك 🔥'}</button>`);
  o.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const a=b.dataset.x;b.disabled=true;try{ntSet(await ntApi(a==='save'?{a,t:o.querySelector('textarea').value}:a==='del'?{a}:{a,id:x.id}));o.remove()}catch(e){b.disabled=false;b.textContent='ما صار، جرب مرة ثانية'}})}
-function ntTut(){try{if(localStorage.getItem('dz-nt-tut')||document.querySelector('.ov'))return;localStorage.setItem('dz-nt-tut','1')}catch(e){return}
- const S=[['وصلت الملاحظات','اكتب شي قصير يشوفه لاعبين القاعة'],['دوس على صورتك','اكتب ملاحظتك، وتختفي بعد 24 ساعة'],['اسحب وشوف الربع','دوس على أي ملاحظة حتى تتفاعل وياها']];let k=0;
- const o=ntBox('<div class="nth">👆</div><b></b><p></p><button class="btn"></button>'),q=t=>o.querySelector(t),show=()=>{q('b').textContent=S[k][0];q('p').textContent=S[k][1];q('.nth').className='nth'+(k===2?' sw':'');q('.btn').textContent=k<2?'التالي':'يلا نبدي'};q('.btn').onclick=()=>++k<3?show():o.remove();show()}
+function ntTut(){const row=document.getElementById('ntr');try{if(!row||localStorage.getItem('dz-nt-tut2'))return}catch(e){return}
+ if(document.querySelector('.ov,.nttu')){setTimeout(ntTut,1500);return}
+ row.scrollIntoView({block:'center'});
+ const S=[['وصلت الملاحظات','هنا تشوف شنو كاتبين لاعبين القاعة',''],['دوس على صورتك','اكتب ملاحظتك، وتختفي بعد 24 ساعة','me'],['اسحب وشوف الربع','دوس على أي ملاحظة حتى تتفاعل وياها','sw']];let k=0;
+ const o=document.createElement('div');o.className='nttu';o.innerHTML='<div class="nthole"></div><div class="nth">👆</div><div class="ntsay"><b></b><p></p><button class="btn"></button></div>';document.body.appendChild(o);
+ const q=c=>o.querySelector(c),show=()=>{const e=document.getElementById('ntr');if(!e){o.remove();return}const r=e.getBoundingClientRect(),m=S[k][2]==='me'?e.firstElementChild.getBoundingClientRect():r;
+  Object.assign(q('.nthole').style,{left:m.left-6+'px',top:m.top-6+'px',width:m.width+12+'px',height:m.height+12+'px'});
+  Object.assign(q('.nth').style,{left:m.left+m.width/2-27+'px',top:m.bottom-24+'px'});q('.nth').className='nth'+(S[k][2]==='sw'?' sw':'');
+  q('.ntsay').style.top=m.bottom+56+'px';q('b').textContent=S[k][0];q('p').textContent=S[k][1];q('.btn').textContent=k<2?'التالي':'يلا نبدي'};
+ q('.btn').onclick=()=>{if(++k<3)show();else{o.remove();try{localStorage.setItem('dz-nt-tut2','1')}catch(e){}}};setTimeout(show,60)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nt]');if(b)ntOpen(+b.dataset.nt)});
 
 function homeH(){const p=prog(),set=new Set(D.hist.map(h=>dk(h.at))),t=new Date(),o=(t.getDay()+1)%7,ds=[...Array(7)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-o+i,12);return {k:dk(d),w:WD[d.getDay()],t:i===o}}),done=ds.filter(d=>set.has(d.k)).length;let tod;
